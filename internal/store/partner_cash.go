@@ -29,8 +29,10 @@ type PartnerCashEntry struct {
 	SalaryDue     *float64         `json:"salaryDue,omitempty" bson:"salaryDue,omitempty"`
 	SalaryPayable *float64         `json:"salaryPayable,omitempty" bson:"salaryPayable,omitempty"`
 	Allocations   []CashAllocation `json:"allocations" bson:"allocations"`
-	RecordedBy    string           `json:"recordedBy" bson:"recordedBy"`
-	CreatedAt     time.Time        `json:"createdAt" bson:"createdAt"`
+	// ExpenseID is the salary expense created for a salaryAdjustment.
+	ExpenseID  string    `json:"expenseId,omitempty" bson:"expenseId,omitempty"`
+	RecordedBy string    `json:"recordedBy" bson:"recordedBy"`
+	CreatedAt  time.Time `json:"createdAt" bson:"createdAt"`
 }
 type PartnerCashInput struct {
 	Amount    float64  `json:"amount"`
@@ -363,6 +365,14 @@ func (s *Store) SettlePartnerCash(ctx context.Context, a Actor, partnerID string
 		entry.Allocations, remaining = allocateCashSources(cents(entry.Amount), state.Sources, state.Remaining)
 		if remaining != 0 {
 			return apperr.Conflict("CASH_HOLDING_EXCEEDED", "No outstanding collected cash remains for this settlement")
+		}
+		if entry.Method == "salaryAdjustment" {
+			// Cash the partner kept is salary paid: record it as a salary expense.
+			expense, err := s.salaryAdjustmentExpense(sc, a, partner, entry)
+			if err != nil {
+				return err
+			}
+			entry.ExpenseID = expense.ExpenseID
 		}
 		if err := insert(sc, s.col("partnerCashEntries"), entry); err != nil {
 			return err

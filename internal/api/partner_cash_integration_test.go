@@ -48,6 +48,11 @@ func TestMongoPartnerCollectionsCashSalaryAndTripSettlement(t *testing.T) {
 	if replay.Entry.EntryID != adjusted.Entry.EntryID || replay.Summary.CashHeld != 1000 {
 		t.Fatal("retry deducted twice", replay)
 	}
+	// The adjustment is also a salary expense for this partner, recorded once.
+	expenses := must[store.List[store.Expense]](t, c, "GET", "/api/v1/expenses?category=salary&staffId="+f.driver.UserID, nil, 200)
+	if adjusted.Entry.ExpenseID == "" || expenses.Total != 1 || expenses.Items[0].ExpenseID != adjusted.Entry.ExpenseID || expenses.Items[0].Amount != 1500 || expenses.Items[0].SourceID != adjusted.Entry.EntryID || expenses.Items[0].Method != "cash" {
+		t.Fatal("salary adjustment expense", adjusted.Entry, expenses)
+	}
 	changed := salary
 	changed.Note = "Changed details"
 	wantError(t, c, "POST", path, changed, 409, "IDEMPOTENCY_CONFLICT")

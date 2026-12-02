@@ -121,6 +121,9 @@ func (s *Store) applyListFilters(ctx context.Context, a Actor, resource string, 
 		if v := filters["category"]; v != "" {
 			out["category"] = v
 		}
+		if v := filters["staffId"]; v != "" {
+			out["staffId"] = v
+		}
 		dates, err := parseDateBounds(filters)
 		if err != nil {
 			return err

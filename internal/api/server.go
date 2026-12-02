@@ -415,7 +415,7 @@ func (s *Server) register() {
 				return nil, err
 			}
 			f := map[string]string{}
-			for _, key := range []string{"warehouseId", "productId", "locationId", "variantId", "customerId", "tripId", "isActive", "status", "source", "fulfillmentType", "deliveryPartnerId", "dateFrom", "dateTo", "method", "kind", "role", "vehicleId", "receivedBy", "hasDifference", "stockType", "supplierId", "category", "invoiceId", "purchaseOrderId"} {
+			for _, key := range []string{"warehouseId", "productId", "locationId", "variantId", "customerId", "tripId", "isActive", "status", "source", "fulfillmentType", "deliveryPartnerId", "dateFrom", "dateTo", "method", "kind", "role", "vehicleId", "receivedBy", "hasDifference", "stockType", "supplierId", "category", "invoiceId", "purchaseOrderId", "staffId"} {
 				f[key] = r.URL.Query().Get(key)
 			}
 			return s.Store.ListResources(r.Context(), a, resource, p, f)

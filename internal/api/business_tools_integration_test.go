@@ -88,8 +88,16 @@ func TestMongoBusinessToolsEndToEnd(t *testing.T) {
 
 	// 9. Expenses reduce net profit.
 	must[store.Expense](t, c, "POST", "/api/v1/expenses", store.ExpenseInput{Category: "fuel", Amount: 300, Method: "cash", SpentOn: today}, 201)
+	wantError(t, c, "POST", "/api/v1/expenses", store.ExpenseInput{Category: "salary", Amount: 100, Method: "cash", SpentOn: today}, 400, "VALIDATION_ERROR")
+	salary := must[store.Expense](t, c, "POST", "/api/v1/expenses", store.ExpenseInput{Category: "salary", Amount: 100, Method: "bank", SpentOn: today, StaffID: f.driver.UserID, VehicleID: "VEH-ignored"}, 201)
+	if salary.StaffID != f.driver.UserID || salary.VehicleID != "" {
+		t.Fatal(salary)
+	}
+	if paid := must[store.List[store.Expense]](t, c, "GET", "/api/v1/expenses?staffId="+f.driver.UserID, nil, 200); paid.Total != 1 {
+		t.Fatal(paid)
+	}
 	profit := must[store.ProfitReport](t, c, "GET", "/api/v1/analytics/profit?dateFrom="+today+"&dateTo="+today, nil, 200)
-	if profit.Summary.ReturnsAmount != 200 || profit.Summary.Expenses != 300 || profit.Summary.NetProfit != profit.Summary.GrossProfit-300 || profit.Expenses["fuel"] != 300 {
+	if profit.Summary.ReturnsAmount != 200 || profit.Summary.Expenses != 400 || profit.Summary.NetProfit != profit.Summary.GrossProfit-400 || profit.Expenses["fuel"] != 300 || profit.Expenses["salary"] != 100 {
 		t.Fatal(profit.Summary)
 	}
 	sales := must[store.SalesAnalytics](t, c, "GET", "/api/v1/analytics/sales?dateFrom="+today+"&dateTo="+today, nil, 200)
