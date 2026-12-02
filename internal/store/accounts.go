@@ -29,6 +29,7 @@ type BusinessProfileInput struct {
 	BusinessType  string          `json:"businessType" bson:"businessType"`
 	BusinessEmail string          `json:"businessEmail" bson:"businessEmail"`
 	BusinessPhone string          `json:"businessPhone" bson:"businessPhone"`
+	GSTIN         string          `json:"gstin,omitempty" bson:"gstin,omitempty"`
 	Address       BusinessAddress `json:"address" bson:"address"`
 }
 type BusinessAccount struct {
@@ -83,6 +84,9 @@ func validateBusiness(in BusinessProfileInput) error {
 	}
 	if len(in.BusinessPhone) > 30 {
 		return apperr.Validation("businessPhone must be at most 30 bytes")
+	}
+	if in.GSTIN != "" && !ValidGSTIN(in.GSTIN) {
+		return apperr.Validation("gstin must be a valid 15-character GSTIN")
 	}
 	for _, v := range []string{in.Address.Line1, in.Address.Line2, in.Address.City, in.Address.State} {
 		if len(v) > 200 {
@@ -236,7 +240,7 @@ func (s *Store) UpdateBusiness(ctx context.Context, a Actor, in BusinessProfileI
 		return out, err
 	}
 	err := s.tx(ctx, a, []string{Admin}, func(sc mongo.SessionContext, _ Actor) error {
-		if err := s.update(sc, "accounts", "accountId", a.AccountID, bson.M{"businessName": strings.TrimSpace(in.BusinessName), "businessType": in.BusinessType, "businessEmail": in.BusinessEmail, "businessPhone": in.BusinessPhone, "address": in.Address}); err != nil {
+		if err := s.update(sc, "accounts", "accountId", a.AccountID, bson.M{"businessName": strings.TrimSpace(in.BusinessName), "businessType": in.BusinessType, "businessEmail": in.BusinessEmail, "businessPhone": in.BusinessPhone, "address": in.Address, "gstin": strings.ToUpper(strings.TrimSpace(in.GSTIN))}); err != nil {
 			return err
 		}
 		return s.find(sc, "accounts", "accountId", a.AccountID, &out)

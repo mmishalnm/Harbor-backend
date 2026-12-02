@@ -32,7 +32,20 @@ type Variant struct {
 	MRP float64 `json:"mrp" bson:"mrp"`
 	// CostPrice is the weighted-average purchase cost of stock on hand. It is
 	// hidden from warehouse staff and delivery partners.
-	CostPrice float64 `json:"costPrice" bson:"costPrice"`
+	CostPrice       float64 `json:"costPrice" bson:"costPrice"`
+	VariantSettings `bson:",inline"`
+}
+
+// VariantSettings are optional per-item settings for GST, reordering and
+// buy-X-get-Y schemes. Zero values mean "not set".
+type VariantSettings struct {
+	HSN                 string  `json:"hsn" bson:"hsn,omitempty"`
+	TaxRate             float64 `json:"taxRate" bson:"taxRate,omitempty"`
+	ReorderLevel        int64   `json:"reorderLevel" bson:"reorderLevel,omitempty"`
+	ReorderQuantity     int64   `json:"reorderQuantity" bson:"reorderQuantity,omitempty"`
+	PreferredSupplierID string  `json:"preferredSupplierId" bson:"preferredSupplierId,omitempty"`
+	SchemeBuy           int64   `json:"schemeBuy" bson:"schemeBuy,omitempty"`
+	SchemeFree          int64   `json:"schemeFree" bson:"schemeFree,omitempty"`
 }
 type Warehouse struct {
 	Base        `bson:",inline"`
@@ -53,11 +66,21 @@ type Vehicle struct {
 	RegistrationNo string `json:"registrationNo" bson:"registrationNo"`
 }
 type Customer struct {
-	Base       `bson:",inline"`
-	CustomerID string `json:"customerId" bson:"customerId"`
-	Name       string `json:"name" bson:"name"`
-	Phone      string `json:"phone" bson:"phone"`
-	Address    string `json:"address" bson:"address"`
+	Base          `bson:",inline"`
+	CustomerID    string `json:"customerId" bson:"customerId"`
+	Name          string `json:"name" bson:"name"`
+	Phone         string `json:"phone" bson:"phone"`
+	Address       string `json:"address" bson:"address"`
+	CustomerTerms `bson:",inline"`
+}
+
+// CustomerTerms hold GST identity, credit control and pricing for a customer.
+type CustomerTerms struct {
+	GSTIN       string  `json:"gstin" bson:"gstin,omitempty"`
+	State       string  `json:"state" bson:"state,omitempty"`
+	CreditLimit float64 `json:"creditLimit" bson:"creditLimit,omitempty"`
+	CreditDays  int     `json:"creditDays" bson:"creditDays,omitempty"`
+	PriceListID string  `json:"priceListId" bson:"priceListId,omitempty"`
 }
 type User struct {
 	AssignedVehicleID string `json:"assignedVehicleId,omitempty" bson:"assignedVehicleId,omitempty"`
@@ -157,6 +180,19 @@ type InvoiceLine struct {
 	// UnitCost snapshots the variant's average cost when the invoice is issued.
 	// It is used only for profit reporting and never sent to clients.
 	UnitCost *float64 `json:"-" bson:"unitCost,omitempty"`
+	// FreeQuantity units of Quantity are scheme goods charged at zero.
+	FreeQuantity int64 `json:"freeQuantity,omitempty" bson:"freeQuantity,omitempty"`
+	GSTLine      `bson:",inline"`
+}
+
+// GSTLine is the tax breakup of a GST-inclusive net amount.
+type GSTLine struct {
+	HSN          string  `json:"hsn,omitempty" bson:"hsn,omitempty"`
+	TaxRate      float64 `json:"taxRate,omitempty" bson:"taxRate,omitempty"`
+	TaxableValue float64 `json:"taxableValue,omitempty" bson:"taxableValue,omitempty"`
+	CGST         float64 `json:"cgst,omitempty" bson:"cgst,omitempty"`
+	SGST         float64 `json:"sgst,omitempty" bson:"sgst,omitempty"`
+	IGST         float64 `json:"igst,omitempty" bson:"igst,omitempty"`
 }
 type Invoice struct {
 	Subtotal       float64   `json:"subtotal" bson:"subtotal"`
@@ -173,6 +209,20 @@ type Invoice struct {
 	Status         string        `json:"status" bson:"status"`
 	CancelReason   string        `json:"cancelReason,omitempty" bson:"cancelReason"`
 	CreatedBy      string        `json:"createdBy" bson:"createdBy"`
+	GST            *InvoiceGST   `json:"gst,omitempty" bson:"gst,omitempty"`
+}
+
+// InvoiceGST is present when the business has a GSTIN at invoice time.
+type InvoiceGST struct {
+	BusinessGSTIN string  `json:"businessGstin" bson:"businessGstin"`
+	CustomerGSTIN string  `json:"customerGstin,omitempty" bson:"customerGstin,omitempty"`
+	PlaceOfSupply string  `json:"placeOfSupply" bson:"placeOfSupply"`
+	InterState    bool    `json:"interState" bson:"interState"`
+	TaxableTotal  float64 `json:"taxableTotal" bson:"taxableTotal"`
+	CGST          float64 `json:"cgst" bson:"cgst"`
+	SGST          float64 `json:"sgst" bson:"sgst"`
+	IGST          float64 `json:"igst" bson:"igst"`
+	TaxTotal      float64 `json:"taxTotal" bson:"taxTotal"`
 }
 type Payment struct {
 	PaymentID  string    `json:"paymentId" bson:"paymentId"`

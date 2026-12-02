@@ -150,17 +150,25 @@ func renderInvoicePDF(sheet InvoiceSheet) ([]byte, error) {
 		text(36, 66, 340, 10, biz.BusinessType, false, false)
 		text(36, 82, 340, 9, address, false, false)
 		text(36, 97, 340, 9, joinNonEmpty(" · ", biz.BusinessPhone, biz.BusinessEmail), false, false)
+		if inv.GST != nil {
+			ink()
+			text(36, 110, 340, 9, "GSTIN: "+inv.GST.BusinessGSTIN, true, false)
+		}
 		ink()
-		text(380, 34, 179, 18, "INVOICE", true, true)
+		title := "INVOICE"
+		if inv.GST != nil {
+			title = "TAX INVOICE"
+		}
+		text(330, 34, 229, 18, title, true, true)
 		text(380, 62, 179, 11, inv.InvoiceNo, true, true)
 		muted()
 		text(380, 80, 179, 9, inv.CreatedAt.In(tripTimezone).Format("02 Jan 2006, 03:04 PM")+" IST", false, true)
 		text(380, 95, 179, 9, fulfillment, false, true)
 		pdf.SetStrokeColor(91, 67, 241)
 		pdf.SetLineWidth(1.5)
-		pdf.Line(36, 118, 559, 118)
+		pdf.Line(36, 126, 559, 126)
 		if page > 1 {
-			return 132
+			return 140
 		}
 		muted()
 		text(36, 132, 250, 9, "BILL TO", true, false)
@@ -170,16 +178,28 @@ func renderInvoicePDF(sheet InvoiceSheet) ([]byte, error) {
 		muted()
 		text(36, 165, 270, 9, sheet.Customer.Phone, false, false)
 		text(36, 179, 270, 9, sheet.Customer.Address, false, false)
+		if inv.GST != nil && inv.GST.CustomerGSTIN != "" {
+			ink()
+			text(36, 193, 270, 9, "GSTIN: "+inv.GST.CustomerGSTIN, true, false)
+		}
 		ink()
 		text(320, 147, 239, 10, inv.OrderID, false, false)
+		if inv.GST != nil {
+			muted()
+			supply := "Place of supply: " + inv.GST.PlaceOfSupply
+			if inv.GST.InterState {
+				supply += " (inter-state)"
+			}
+			text(320, 165, 239, 9, supply, false, false)
+		}
 		if inv.Status == "cancelled" {
 			pdf.SetFillColor(251, 236, 238)
-			pdf.RectFromUpperLeftWithStyle(36, 200, 523, 30, "F")
+			pdf.RectFromUpperLeftWithStyle(36, 208, 523, 30, "F")
 			pdf.SetTextColor(182, 72, 74)
-			text(46, 207, 503, 11, joinNonEmpty(" · ", "CANCELLED", inv.CancelReason), true, false)
-			return 244
+			text(46, 215, 503, 11, joinNonEmpty(" · ", "CANCELLED", inv.CancelReason), true, false)
+			return 252
 		}
-		return 210
+		return 218
 	}
 	cols := []struct {
 		x, w  float64
@@ -207,7 +227,17 @@ func renderInvoicePDF(sheet InvoiceSheet) ([]byte, error) {
 			y = tableHeader(header())
 		}
 		ink()
-		values := []string{l.Name, fmt.Sprintf("%d", l.Quantity), fmt.Sprintf("%.2f", l.UnitPrice), "", fmt.Sprintf("%.2f", l.Amount)}
+		name := l.Name
+		if l.HSN != "" {
+			name += " · HSN " + l.HSN
+		}
+		if l.TaxRate > 0 {
+			name += fmt.Sprintf(" · %g%%", l.TaxRate)
+		}
+		if l.FreeQuantity > 0 {
+			name += fmt.Sprintf(" (incl. %d free)", l.FreeQuantity)
+		}
+		values := []string{name, fmt.Sprintf("%d", l.Quantity), fmt.Sprintf("%.2f", l.UnitPrice), "", fmt.Sprintf("%.2f", l.Amount)}
 		if l.DiscountAmount > 0 {
 			values[3] = fmt.Sprintf("-%.2f", l.DiscountAmount)
 		}
@@ -217,7 +247,7 @@ func renderInvoicePDF(sheet InvoiceSheet) ([]byte, error) {
 		rule(y + 20)
 		y += 26
 	}
-	if y+150 > 780 {
+	if y+210 > 780 {
 		footer()
 		y = header()
 	}
@@ -244,6 +274,15 @@ func renderInvoicePDF(sheet InvoiceSheet) ([]byte, error) {
 			label += " (" + inv.Discount.Code + ")"
 		}
 		row(label, "- "+rupees(inv.DiscountAmount), false)
+	}
+	if g := inv.GST; g != nil {
+		row("Taxable value", rupees(g.TaxableTotal), false)
+		if g.InterState {
+			row("IGST", rupees(g.IGST), false)
+		} else {
+			row("CGST", rupees(g.CGST), false)
+			row("SGST", rupees(g.SGST), false)
+		}
 	}
 	pdf.SetStrokeColor(91, 67, 241)
 	pdf.SetLineWidth(1)

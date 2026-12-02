@@ -346,6 +346,9 @@ func (s *Store) SalesAnalytics(ctx context.Context, a Actor, values map[string]s
 				_ = cur.Close(sc)
 				return err
 			}
+			if payment.Method == CreditNoteMethod {
+				continue // return credits are not money received
+			}
 			amount := cents(payment.Amount)
 			total += amount
 			switch payment.Method {

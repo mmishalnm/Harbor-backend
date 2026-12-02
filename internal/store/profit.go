@@ -24,6 +24,11 @@ type ProfitSummary struct {
 	EstimatedUnits int64 `json:"estimatedUnits"`
 	// UncostedUnits have no purchase cost at all and count as zero cost.
 	UncostedUnits int64 `json:"uncostedUnits"`
+	// ReturnsAmount is customer-return credit in the period, already deducted from sales.
+	ReturnsAmount float64 `json:"returnsAmount"`
+	// Expenses and NetProfit are omitted (zero) when a product filter is used.
+	Expenses  float64 `json:"expenses"`
+	NetProfit float64 `json:"netProfit"`
 }
 type PurchaseTotals struct {
 	Total        float64 `json:"total"`
@@ -68,6 +73,7 @@ type ProfitReport struct {
 	Stock       StockValuation      `json:"stock"`
 	Products    List[ProfitVariant] `json:"products"`
 	Trend       List[ProfitPoint]   `json:"trend"`
+	Expenses    map[string]float64  `json:"expensesByCategory"`
 	Note        string              `json:"note"`
 	GeneratedAt time.Time           `json:"generatedAt"`
 }
@@ -96,6 +102,40 @@ type profitAccumulator struct {
 	points                  map[string]*profitPoint
 	purchases, prod, distrb int64
 	receipts                int
+	returns                 int64
+}
+
+// addReturn deducts a customer return: its credit from sales and, for goods
+// back in stock, their cost from cost of goods sold. Damaged goods stay a cost.
+func (a *profitAccumulator) addReturn(r CustomerReturn) {
+	if !a.filters.dates.matches(r.CreatedAt) {
+		return
+	}
+	for _, l := range r.Lines {
+		if !a.included(l.VariantID) {
+			continue
+		}
+		row := a.row(l.VariantID, l.Name)
+		cost := int64(0)
+		if l.Condition == "good" {
+			cost = cents(l.UnitCost) * l.Quantity
+		}
+		row.sales -= cents(l.Amount)
+		row.cost -= cost
+		row.row.UnitsSold -= l.Quantity
+		a.sales -= cents(l.Amount)
+		a.cost -= cost
+		a.units -= l.Quantity
+		a.returns += cents(l.Amount)
+		key := salesBucket(r.CreatedAt, a.filters.groupBy)
+		p := a.points[key]
+		if p == nil {
+			p = &profitPoint{}
+			a.points[key] = p
+		}
+		p.sales -= cents(l.Amount)
+		p.cost -= cost
+	}
 }
 
 func newProfitAccumulator(f salesFilters, variants map[string]Variant, products map[string]Product) *profitAccumulator {
@@ -201,13 +241,14 @@ func (a *profitAccumulator) addPurchase(po PurchaseOrder) {
 func (a *profitAccumulator) result(onHand map[string]int64, p, trendPage Page, now time.Time) ProfitReport {
 	f := a.filters
 	out := ProfitReport{Period: f.period, Filters: map[string]string{}, GroupBy: f.groupBy, GeneratedAt: now.UTC()}
-	out.Note = "Gross profit = net invoice sales minus the average purchase cost of the units sold. Cancelled invoices are excluded. Expenses outside purchases are not included."
+	out.Note = "Gross profit = net invoice sales (after returns) minus the average purchase cost of the units sold. Net profit = gross profit minus recorded expenses. Cancelled invoices are excluded."
 	for key, value := range map[string]string{"productId": f.productID, "variantId": f.variantID} {
 		if value != "" {
 			out.Filters[key] = value
 		}
 	}
-	out.Summary = ProfitSummary{SalesAmount: money(a.sales), CostOfGoodsSold: money(a.cost), GrossProfit: money(a.sales - a.cost), MarginPercent: marginPercent(a.sales, a.sales-a.cost), UnitsSold: a.units, InvoiceCount: a.invoices, EstimatedUnits: a.estimated, UncostedUnits: a.uncosted}
+	out.Summary = ProfitSummary{SalesAmount: money(a.sales), CostOfGoodsSold: money(a.cost), GrossProfit: money(a.sales - a.cost), MarginPercent: marginPercent(a.sales, a.sales-a.cost), UnitsSold: a.units, InvoiceCount: a.invoices, EstimatedUnits: a.estimated, UncostedUnits: a.uncosted, ReturnsAmount: money(a.returns), NetProfit: money(a.sales - a.cost)}
+	out.Expenses = map[string]float64{}
 	out.Purchases = PurchaseTotals{Total: money(a.purchases), Production: money(a.prod), Distribution: money(a.distrb), ReceiptCount: a.receipts}
 	var qty, costV, sellV, mrpV int64
 	for id, n := range onHand {
@@ -339,6 +380,13 @@ func (s *Store) ProfitReport(ctx context.Context, a Actor, values map[string]str
 		for _, po := range pos {
 			acc.addPurchase(po)
 		}
+		returns, err := readAll[CustomerReturn](sc, s.col("customerReturns"), bson.M{"createdAt": f.dates.query()}, bson.D{})
+		if err != nil {
+			return err
+		}
+		for _, r := range returns {
+			acc.addReturn(r)
+		}
 		stocks, err := readAll[Stock](sc, s.col("stocks"), bson.M{"quantity": bson.M{"$gt": 0}}, bson.D{})
 		if err != nil {
 			return err
@@ -348,6 +396,17 @@ func (s *Store) ProfitReport(ctx context.Context, a Actor, values map[string]str
 			onHand[row.VariantID] += row.Quantity
 		}
 		out = acc.result(onHand, p, trendPage, s.now())
+		if f.productID == "" && f.variantID == "" {
+			byCategory, total, err := s.expenseTotals(sc, f.dates)
+			if err != nil {
+				return err
+			}
+			for k, v := range byCategory {
+				out.Expenses[k] = money(v)
+			}
+			out.Summary.Expenses = money(total)
+			out.Summary.NetProfit = money(cents(out.Summary.GrossProfit) - total)
+		}
 		return nil
 	})
 	return out, err

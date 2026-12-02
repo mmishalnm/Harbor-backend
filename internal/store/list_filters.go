@@ -85,7 +85,7 @@ func (s *Store) applyListFilters(ctx context.Context, a Actor, resource string, 
 			out["receivedBy"] = v
 		}
 	case "stockMovements":
-		if err := filterEnum(filters["kind"], "kind", "receive", "transfer", "adjustment", "pickup", "delivery", "return", "customerPickup", "purchaseReceipt"); err != nil {
+		if err := filterEnum(filters["kind"], "kind", "receive", "transfer", "adjustment", "pickup", "delivery", "return", "customerPickup", "purchaseReceipt", "customerReturn", "supplierReturn", "productionConsume", "productionOutput"); err != nil {
 			return err
 		}
 		if v := filters["kind"]; v != "" {
@@ -110,6 +110,27 @@ func (s *Store) applyListFilters(ctx context.Context, a Actor, resource string, 
 			return err
 		}
 		for _, key := range []string{"status", "stockType", "supplierId"} {
+			if v := filters[key]; v != "" {
+				out[key] = v
+			}
+		}
+	case "expenses":
+		if err := filterEnum(filters["category"], "category", ExpenseCategories...); err != nil {
+			return err
+		}
+		if v := filters["category"]; v != "" {
+			out["category"] = v
+		}
+		dates, err := parseDateBounds(filters)
+		if err != nil {
+			return err
+		}
+		if q := dates.query(); len(q) > 0 {
+			out["spentAt"] = q
+		}
+		return nil
+	case "supplierPayments", "supplierReturns", "customerReturns":
+		for _, key := range []string{"supplierId", "invoiceId", "purchaseOrderId"} {
 			if v := filters[key]; v != "" {
 				out[key] = v
 			}

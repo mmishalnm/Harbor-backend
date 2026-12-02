@@ -190,7 +190,7 @@ func (s *Store) ListResources(ctx context.Context, a Actor, resource string, p P
 	ctx = database.WithAccount(ctx, a.AccountID)
 	f := bson.M{}
 	sort := bson.D{{Key: "createdAt", Value: -1}}
-	if id := map[string]string{"trips": "tripId", "stockMovements": "movementId", "invoices": "invoiceId", "payments": "paymentId", "paymentAllocations": "allocationKey", "settlements": "tripId", "purchaseOrders": "purchaseOrderId"}[resource]; id != "" {
+	if id := map[string]string{"trips": "tripId", "stockMovements": "movementId", "invoices": "invoiceId", "payments": "paymentId", "paymentAllocations": "allocationKey", "settlements": "tripId", "purchaseOrders": "purchaseOrderId", "supplierPayments": "paymentId", "supplierReturns": "returnId", "customerReturns": "returnId", "productionRuns": "runId"}[resource]; id != "" {
 		sort = append(sort, bson.E{Key: id, Value: -1})
 	}
 	if err := ValidatePage(p); err != nil {
@@ -233,6 +233,41 @@ func (s *Store) ListResources(ctx context.Context, a Actor, resource string, p P
 			}
 		}
 		return rows, err
+	case "priceLists":
+		if err := adminOnly(); err != nil {
+			return nil, err
+		}
+		return list[PriceList](ctx, s, resource, f, p, bson.D{{Key: "priceListId", Value: 1}})
+	case "supplierPayments":
+		if err := adminOnly(); err != nil {
+			return nil, err
+		}
+		return list[SupplierPayment](ctx, s, resource, f, p, sort)
+	case "supplierReturns":
+		if err := adminOnly(); err != nil {
+			return nil, err
+		}
+		return list[SupplierReturn](ctx, s, resource, f, p, sort)
+	case "customerReturns":
+		if err := adminOnly(); err != nil {
+			return nil, err
+		}
+		return list[CustomerReturn](ctx, s, resource, f, p, sort)
+	case "expenses":
+		if err := adminOnly(); err != nil {
+			return nil, err
+		}
+		return list[Expense](ctx, s, resource, f, p, bson.D{{Key: "spentAt", Value: -1}, {Key: "expenseId", Value: -1}})
+	case "recipes":
+		if err := adminOnly(); err != nil {
+			return nil, err
+		}
+		return list[Recipe](ctx, s, resource, f, p, bson.D{{Key: "recipeId", Value: 1}})
+	case "productionRuns":
+		if err := adminOnly(); err != nil {
+			return nil, err
+		}
+		return list[ProductionRun](ctx, s, resource, f, p, sort)
 	case "suppliers":
 		if err := adminOnly(); err != nil {
 			return nil, err
@@ -351,7 +386,7 @@ func (s *Store) GetInvoice(ctx context.Context, a Actor, id string) (Invoice, er
 }
 
 func (s *Store) Archive(ctx context.Context, a Actor, resource, id string) error {
-	fields := map[string]string{"products": "productId", "variants": "variantId", "customers": "customerId", "users": "userId", "coupons": "couponId", "suppliers": "supplierId"}
+	fields := map[string]string{"products": "productId", "variants": "variantId", "customers": "customerId", "users": "userId", "coupons": "couponId", "suppliers": "supplierId", "expenses": "expenseId", "priceLists": "priceListId", "recipes": "recipeId"}
 	field, ok := fields[resource]
 	if !ok {
 		return apperr.NotFound()

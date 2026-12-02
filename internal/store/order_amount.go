@@ -22,9 +22,13 @@ type OrderAmountLine struct {
 	Quantity  int64   `json:"quantity"`
 	UnitPrice float64 `json:"unitPrice"`
 	Amount    float64 `json:"amount"`
+	// FreeQuantity of Quantity is free under the item's scheme (SchemeBuy + SchemeFree).
+	FreeQuantity int64 `json:"freeQuantity"`
+	SchemeBuy    int64 `json:"schemeBuy,omitempty"`
+	SchemeFree   int64 `json:"schemeFree,omitempty"`
 }
 
-func orderAmount(o Order, variants map[string]Variant) *OrderAmount {
+func orderAmount(o Order, variants map[string]Variant, prices map[string]float64) *OrderAmount {
 	if o.Status != "open" && o.Status != "assigned" {
 		return nil
 	}
@@ -32,9 +36,10 @@ func orderAmount(o Order, variants map[string]Variant) *OrderAmount {
 	var subtotal int64
 	for _, it := range o.Items {
 		v := variants[it.VariantID]
-		amount := cents(v.Price) * it.Quantity
+		v.VariantID = it.VariantID
+		price, free, amount := lineCharge(v, prices, it.Quantity)
 		subtotal += amount
-		out.Lines = append(out.Lines, OrderAmountLine{VariantID: it.VariantID, Name: v.Name, Quantity: it.Quantity, UnitPrice: v.Price, Amount: money(amount)})
+		out.Lines = append(out.Lines, OrderAmountLine{VariantID: it.VariantID, Name: v.Name, Quantity: it.Quantity, UnitPrice: price, Amount: money(amount), FreeQuantity: free, SchemeBuy: v.SchemeBuy, SchemeFree: v.SchemeFree})
 	}
 	discount := discountCents(o.Discount, subtotal, subtotal)
 	out.Subtotal, out.DiscountAmount, out.Total = money(subtotal), money(discount), money(subtotal-discount)
@@ -54,8 +59,20 @@ func (s *Store) enrichOrderAmounts(ctx context.Context, orders []Order) error {
 	for _, v := range rows {
 		byID[v.VariantID] = v
 	}
+	priceBook := map[string]map[string]float64{}
 	for i := range orders {
-		orders[i].Amount = orderAmount(orders[i], byID)
+		id := orders[i].CustomerID
+		if _, ok := priceBook[id]; !ok {
+			var c Customer
+			prices := map[string]float64{}
+			if err := s.find(ctx, "customers", "customerId", id, &c); err == nil {
+				if prices, err = s.customerPrices(ctx, c); err != nil {
+					return err
+				}
+			}
+			priceBook[id] = prices
+		}
+		orders[i].Amount = orderAmount(orders[i], byID, priceBook[id])
 	}
 	return nil
 }

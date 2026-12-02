@@ -33,9 +33,10 @@ type VehicleInput struct {
 	RegistrationNo string `json:"registrationNo"`
 }
 type CustomerInput struct {
-	Name    string `json:"name"`
-	Phone   string `json:"phone"`
-	Address string `json:"address"`
+	Name          string `json:"name"`
+	Phone         string `json:"phone"`
+	Address       string `json:"address"`
+	CustomerTerms `bson:",inline"`
 }
 
 func (s *Store) CreateProduct(ctx context.Context, a Actor, in ProductInput) (Product, error) {
@@ -183,7 +184,10 @@ func (s *Store) CreateCustomer(ctx context.Context, a Actor, in CustomerInput) (
 		if err != nil {
 			return err
 		}
-		out = Customer{s.base(), id, strings.TrimSpace(in.Name), in.Phone, in.Address}
+		out = Customer{Base: s.base(), CustomerID: id, Name: strings.TrimSpace(in.Name), Phone: in.Phone, Address: in.Address, CustomerTerms: in.CustomerTerms}
+		if err := s.checkCustomerTerms(sc, &out.CustomerTerms); err != nil {
+			return err
+		}
 		return insert(sc, s.col("customers"), out)
 	})
 	return out, err

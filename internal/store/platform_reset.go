@@ -21,7 +21,8 @@ var ResettableCollections = []string{
 	"stockMovements", "stocks", "paymentAllocations", "payments", "invoices",
 	"settlements", "partnerCashEntries", "trips", "orders", "purchaseOrders",
 	"suppliers", "coupons", "customers", "vehicles", "locations", "warehouses",
-	"variants", "products",
+	"variants", "products", "priceLists", "supplierPayments", "supplierReturns",
+	"customerReturns", "expenses", "recipes", "productionRuns", "batches",
 }
 
 type BusinessResetInput struct {

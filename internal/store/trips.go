@@ -20,6 +20,8 @@ type OrderInput struct {
 	CustomerID       string         `json:"customerId"`
 	Source           string         `json:"source"`
 	Items            []Item         `json:"items"`
+	// OverrideCreditLimit lets an admin/manager accept an order above the limit.
+	OverrideCreditLimit bool `json:"overrideCreditLimit,omitempty"`
 }
 
 func validateOrder(in OrderInput) error {
@@ -52,19 +54,27 @@ func (s *Store) newOrder(sc mongo.SessionContext, a Actor, in OrderInput) (Order
 	if err := s.lock(sc, "customers", "customerId", in.CustomerID, &c); err != nil {
 		return out, err
 	}
+	prices, err := s.customerPrices(sc, c)
+	if err != nil {
+		return out, err
+	}
 	var subtotal int64
 	for _, it := range in.Items {
 		var v Variant
 		if err := s.lock(sc, "variants", "variantId", it.VariantID, &v); err != nil {
 			return out, err
 		}
-		subtotal += cents(v.Price) * it.Quantity
+		_, _, amount := lineCharge(v, prices, it.Quantity)
+		subtotal += amount
 		if subtotal > 100000000000 {
 			return out, apperr.Validation("Order subtotal must be at most 1,000,000,000")
 		}
 	}
 	discount, err := s.orderDiscount(sc, a, in, subtotal)
 	if err != nil {
+		return out, err
+	}
+	if err := s.checkCreditLimit(sc, a, c, subtotal-discountCents(discount, subtotal, subtotal), in.OverrideCreditLimit); err != nil {
 		return out, err
 	}
 	id, err := s.next(sc, "order", "ORD-")

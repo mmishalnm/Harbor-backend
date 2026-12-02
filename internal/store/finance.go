@@ -15,6 +15,15 @@ import (
 func validMethod(method string) bool { return method == "cash" || method == "upi" || method == "bank" }
 func (s *Store) createInvoice(sc mongo.SessionContext, a Actor, tripID string, o Order, items []Item) (Invoice, error) {
 	var out Invoice
+	var customer Customer
+	if err := s.find(sc, "customers", "customerId", o.CustomerID, &customer); err != nil {
+		return out, err
+	}
+	prices, err := s.customerPrices(sc, customer)
+	if err != nil {
+		return out, err
+	}
+	variants := map[string]Variant{}
 	lines := []InvoiceLine{}
 	total := int64(0)
 	for _, it := range items {
@@ -22,12 +31,13 @@ func (s *Store) createInvoice(sc mongo.SessionContext, a Actor, tripID string, o
 		if err := s.lock(sc, "variants", "variantId", it.VariantID, &v); err != nil {
 			return out, err
 		}
-		amount := cents(v.Price) * it.Quantity
+		variants[v.VariantID] = v
+		price, free, amount := lineCharge(v, prices, it.Quantity)
 		total += amount
 		if total > 100000000000 {
 			return out, apperr.Validation("Invoice total must be at most 1,000,000,000")
 		}
-		line := InvoiceLine{VariantID: v.VariantID, Name: v.Name, Quantity: it.Quantity, UnitPrice: v.Price, Amount: money(amount)}
+		line := InvoiceLine{VariantID: v.VariantID, Name: v.Name, Quantity: it.Quantity, UnitPrice: price, Amount: money(amount), FreeQuantity: free}
 		if cents(v.CostPrice) > 0 {
 			cost := v.CostPrice
 			line.UnitCost = &cost
@@ -42,7 +52,8 @@ func (s *Store) createInvoice(sc mongo.SessionContext, a Actor, tripID string, o
 			if err := s.find(sc, "variants", "variantId", it.VariantID, &v); err != nil {
 				return out, err
 			}
-			orderSubtotal += cents(v.Price) * it.Quantity
+			_, _, amount := lineCharge(v, prices, it.Quantity)
+			orderSubtotal += amount
 			if orderSubtotal > 100000000000 {
 				return out, apperr.Validation("Order subtotal must be at most 1,000,000,000")
 			}
@@ -64,6 +75,11 @@ func (s *Store) createInvoice(sc mongo.SessionContext, a Actor, tripID string, o
 		return out, err
 	}
 	out = Invoice{Base: s.base(), Subtotal: money(total), DiscountAmount: money(discount), Discount: o.Discount, InvoiceID: id, InvoiceNo: no, CustomerID: o.CustomerID, OrderID: o.OrderID, TripID: tripID, Lines: lines, Total: money(total - discount), Status: "issued", CreatedBy: a.UserID}
+	var account BusinessAccount
+	if err := s.find(sc, "accounts", "accountId", a.AccountID, &account); err != nil {
+		return out, err
+	}
+	applyInvoiceGST(&out, out.Lines, variants, account.BusinessProfileInput, customer)
 	return out, insert(sc, s.col("invoices"), out)
 }
 func readAll[T any](ctx context.Context, c *database.Collection, filter bson.M, sortBy bson.D) ([]T, error) {

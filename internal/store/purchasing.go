@@ -35,13 +35,16 @@ type Supplier struct {
 	Email      string `json:"email" bson:"email"`
 	Address    string `json:"address" bson:"address"`
 	TaxID      string `json:"taxId" bson:"taxId"`
+	// CreditDays after a delivery before the supplier bill is due.
+	CreditDays int `json:"creditDays" bson:"creditDays"`
 }
 type SupplierInput struct {
-	Name    string `json:"name"`
-	Phone   string `json:"phone"`
-	Email   string `json:"email"`
-	Address string `json:"address"`
-	TaxID   string `json:"taxId"`
+	Name       string `json:"name"`
+	Phone      string `json:"phone"`
+	Email      string `json:"email"`
+	Address    string `json:"address"`
+	TaxID      string `json:"taxId"`
+	CreditDays int    `json:"creditDays"`
 }
 
 // PurchaseLine keeps the purchase price per unit (unitCost), the line purchase
@@ -91,6 +94,9 @@ type PurchaseLineInput struct {
 	UnitCost     float64 `json:"unitCost"`
 	MRP          float64 `json:"mrp"`
 	SellingPrice float64 `json:"sellingPrice"`
+	// Optional batch details used when the line is received with receiveNow.
+	BatchNo    string `json:"batchNo,omitempty"`
+	ExpiryDate string `json:"expiryDate,omitempty"`
 }
 type PurchaseOrderInput struct {
 	StockType    string              `json:"stockType"`
@@ -108,6 +114,8 @@ type PurchaseReceiveInput struct {
 	// Items to receive now. Empty means every remaining quantity.
 	Items []Item `json:"items"`
 	Note  string `json:"note"`
+	// Optional batch number / expiry per received variant.
+	Batches []BatchInput `json:"batches,omitempty"`
 }
 type PurchaseCancelInput struct {
 	Reason string `json:"reason"`
@@ -251,12 +259,15 @@ func (s *Store) CreateSupplier(ctx context.Context, a Actor, in SupplierInput) (
 	if err := validText(in.Address); err != nil {
 		return out, err
 	}
+	if in.CreditDays < 0 || in.CreditDays > 365 {
+		return out, apperr.Validation("creditDays must be between 0 and 365")
+	}
 	err := s.tx(ctx, a, []string{Admin, Manager}, func(sc mongo.SessionContext, _ Actor) error {
 		id, err := s.next(sc, "supplier", "SUP-")
 		if err != nil {
 			return err
 		}
-		out = Supplier{s.base(), id, strings.TrimSpace(in.Name), strings.TrimSpace(in.Phone), strings.TrimSpace(in.Email), in.Address, strings.TrimSpace(in.TaxID)}
+		out = Supplier{s.base(), id, strings.TrimSpace(in.Name), strings.TrimSpace(in.Phone), strings.TrimSpace(in.Email), in.Address, strings.TrimSpace(in.TaxID), in.CreditDays}
 		return insert(sc, s.col("suppliers"), out)
 	})
 	return out, err
@@ -337,7 +348,13 @@ func (s *Store) CreatePurchaseOrder(ctx context.Context, a Actor, in PurchaseOrd
 		}
 		out = PurchaseOrder{Base: s.base(), PurchaseOrderID: id, PONo: no, StockType: in.StockType, SupplierID: in.SupplierID, SupplierName: supplierName, LocationID: in.LocationID, ExpectedDate: in.ExpectedDate, Notes: in.Notes, Lines: lines, Total: money(total), Status: POOrdered, Receipts: []PurchaseReceipt{}, CreatedBy: a.UserID}
 		if in.ReceiveNow {
-			if err := s.receivePurchase(sc, a, &out, PurchaseReceiveInput{LocationID: in.LocationID, Note: "Received on entry"}); err != nil {
+			batches := []BatchInput{}
+			for _, l := range in.Lines {
+				if l.BatchNo != "" || l.ExpiryDate != "" {
+					batches = append(batches, BatchInput{VariantID: l.VariantID, BatchNo: l.BatchNo, ExpiryDate: l.ExpiryDate})
+				}
+			}
+			if err := s.receivePurchase(sc, a, &out, PurchaseReceiveInput{LocationID: in.LocationID, Note: "Received on entry", Batches: batches}); err != nil {
 				return err
 			}
 		}
@@ -411,6 +428,10 @@ func (s *Store) receivePurchase(sc mongo.SessionContext, a Actor, po *PurchaseOr
 	if err != nil {
 		return err
 	}
+	batches, err := batchesByVariant(in.Batches)
+	if err != nil {
+		return err
+	}
 	rid, err := s.next(sc, "purchaseReceipt", "GRN-")
 	if err != nil {
 		return err
@@ -445,6 +466,11 @@ func (s *Store) receivePurchase(sc mongo.SessionContext, a Actor, po *PurchaseOr
 		}
 		if err := s.update(sc, "variants", "variantId", it.VariantID, fields); err != nil {
 			return err
+		}
+		if b, ok := batches[it.VariantID]; ok {
+			if err := s.recordBatch(sc, it.VariantID, b, it.Quantity, "purchase", po.PurchaseOrderID); err != nil {
+				return err
+			}
 		}
 		line.ReceivedQuantity += it.Quantity
 		amount += cents(line.UnitCost) * it.Quantity

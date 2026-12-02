@@ -58,7 +58,7 @@ func Connect(ctx context.Context, c config.Config) (*DB, error) {
 	return db, nil
 }
 
-var BusinessIDs = map[string]string{"subscriptionEvents": "eventId", "coupons": "couponId", "products": "productId", "variants": "variantId", "warehouses": "warehouseId", "locations": "locationId", "vehicles": "vehicleId", "customers": "customerId", "orders": "orderId", "trips": "tripId", "invoices": "invoiceId", "payments": "paymentId", "stockMovements": "movementId", "users": "userId", "counters": "counterName", "stocks": "stockKey", "paymentAllocations": "allocationKey", "settlements": "tripId", "partnerCashEntries": "entryId", "suppliers": "supplierId", "purchaseOrders": "purchaseOrderId"}
+var BusinessIDs = map[string]string{"subscriptionEvents": "eventId", "coupons": "couponId", "products": "productId", "variants": "variantId", "warehouses": "warehouseId", "locations": "locationId", "vehicles": "vehicleId", "customers": "customerId", "orders": "orderId", "trips": "tripId", "invoices": "invoiceId", "payments": "paymentId", "stockMovements": "movementId", "users": "userId", "counters": "counterName", "stocks": "stockKey", "paymentAllocations": "allocationKey", "settlements": "tripId", "partnerCashEntries": "entryId", "suppliers": "supplierId", "purchaseOrders": "purchaseOrderId", "priceLists": "priceListId", "supplierPayments": "paymentId", "supplierReturns": "returnId", "customerReturns": "returnId", "expenses": "expenseId", "recipes": "recipeId", "productionRuns": "runId", "batches": "batchKey"}
 
 func LegacyFilter() bson.M {
 	return bson.M{"$or": bson.A{bson.M{"accountId": bson.M{"$exists": false}}, bson.M{"accountId": ""}, bson.M{"accountId": nil}}}
@@ -167,7 +167,7 @@ func (d *DB) EnsureIndexes(ctx context.Context) error {
 	if err := unique("trips", bson.D{{Key: "accountId", Value: 1}, {Key: "vehicleId", Value: 1}}, "account_vehicle_reserved", bson.M{"vehicleReserved": true}); err != nil {
 		return err
 	}
-	for col, fields := range map[string][]string{"orders": {"fulfillmentType", "pickupLocationId", "createdAt", "createdBy"}, "invoices": {"customerId", "createdAt"}, "payments": {"customerId", "tripId", "createdAt"}, "paymentAllocations": {"customerId"}, "trips": {"deliveryPartnerId", "warehouseStaffIds", "createdAt"}, "stockMovements": {"tripId", "createdAt"}, "purchaseOrders": {"status", "supplierId", "createdAt"}} {
+	for col, fields := range map[string][]string{"orders": {"fulfillmentType", "pickupLocationId", "createdAt", "createdBy"}, "invoices": {"customerId", "createdAt"}, "payments": {"customerId", "tripId", "createdAt"}, "paymentAllocations": {"customerId"}, "trips": {"deliveryPartnerId", "warehouseStaffIds", "createdAt"}, "stockMovements": {"tripId", "createdAt"}, "purchaseOrders": {"status", "supplierId", "createdAt"}, "customerReturns": {"invoiceId", "customerId", "createdAt"}, "supplierReturns": {"purchaseOrderId", "supplierId"}, "supplierPayments": {"supplierId"}, "expenses": {"spentAt"}, "batches": {"variantId"}, "recipes": {"variantId"}, "productionRuns": {"createdAt"}} {
 		for _, field := range fields {
 			_, err := d.Mongo.Collection(col).Indexes().CreateOne(ctx, mongo.IndexModel{Keys: bson.D{{Key: "accountId", Value: 1}, {Key: field, Value: 1}}})
 			if err != nil {
