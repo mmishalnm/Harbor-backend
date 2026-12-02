@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Harbor by Code Wayne",
-    "version": "1.14.0",
+    "version": "1.15.0",
     "description": "Business account isolation is enforced from the signed JWT accountId on every protected operation. Do not send a tenant selector. Staff see all storage locations when their location assignment is empty, otherwise assigned locations; trips remain assignment-scoped; riders see their own trips. Warehouse, inventory and delivery backend. Quantities are whole units. Currency is INR; amounts round to two decimals. All stock and money changes are transactional. See README.md for the acceptance walkthrough, including the required 2.5kg stock receipt."
   },
   "servers": [
@@ -8931,7 +8931,9 @@
                       "productId": "MPN-000001",
                       "name": "5kg",
                       "sku": "ICE-5",
-                      "price": 120
+                      "price": 120,
+                      "mrp": 130,
+                      "costPrice": 92.5
                     }
                   ],
                   "page": 1,
@@ -9121,7 +9123,9 @@
                   "productId": "MPN-000001",
                   "name": "5kg",
                   "sku": "ICE-5",
-                  "price": 120
+                  "price": 120,
+                  "mrp": 130,
+                  "costPrice": 92.5
                 }
               }
             }
@@ -9298,7 +9302,8 @@
                 "productId": "MPN-000001",
                 "name": "5kg",
                 "sku": "ICE-5",
-                "price": 120
+                "price": 120,
+                "mrp": 130
               }
             }
           }
@@ -13419,7 +13424,8 @@
                 "pickup",
                 "delivery",
                 "return",
-                "customerPickup"
+                "customerPickup",
+                "purchaseReceipt"
               ]
             }
           },
@@ -17246,7 +17252,9 @@
                   "productId": "MPN-000001",
                   "name": "5kg",
                   "sku": "ICE-5",
-                  "price": 120
+                  "price": 120,
+                  "mrp": 130,
+                  "costPrice": 92.5
                 }
               }
             }
@@ -22989,6 +22997,2098 @@
           }
         }
       }
+    },
+    "/api/v1/suppliers": {
+      "post": {
+        "summary": "Create supplier",
+        "operationId": "POST_api_v1_suppliers",
+        "tags": [
+          "suppliers"
+        ],
+        "x-roles": [
+          "admin",
+          "manager"
+        ],
+        "description": "Admin/manager only. Supplier IDs use the SUP- series.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-account-isolation": true,
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Expected response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Supplier"
+                },
+                "example": {
+                  "isActive": true,
+                  "createdAt": "2026-11-19T09:00:00Z",
+                  "updatedAt": "2026-11-19T09:00:00Z",
+                  "supplierId": "SUP-000001",
+                  "name": "Kerala Ice Works",
+                  "phone": "9000000010",
+                  "email": "sales@keralaice.example",
+                  "address": "Industrial Estate, Thrissur",
+                  "taxId": "32ABCDE1234F1Z5"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request input is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Request input is invalid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Bearer authentication is required"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have access to this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "You do not have access to this operation"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Resource not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source location has insufficient stock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INSUFFICIENT_STOCK",
+                    "message": "Source location has insufficient stock"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An internal error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "An internal error occurred"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type must be application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Content-Type must be application/json"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplierInput"
+              },
+              "example": {
+                "name": "Kerala Ice Works",
+                "phone": "9000000010",
+                "email": "sales@keralaice.example",
+                "address": "Industrial Estate, Thrissur",
+                "taxId": "32ABCDE1234F1Z5"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "List suppliers",
+        "operationId": "GET_api_v1_suppliers",
+        "tags": [
+          "suppliers"
+        ],
+        "x-roles": [
+          "admin",
+          "manager"
+        ],
+        "description": "Allowed roles: admin, manager",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-account-isolation": true,
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 20
+            }
+          },
+          {
+            "in": "query",
+            "name": "isActive",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expected response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierList"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "isActive": true,
+                      "createdAt": "2026-11-19T09:00:00Z",
+                      "updatedAt": "2026-11-19T09:00:00Z",
+                      "supplierId": "SUP-000001",
+                      "name": "Kerala Ice Works",
+                      "phone": "9000000010",
+                      "email": "sales@keralaice.example",
+                      "address": "Industrial Estate, Thrissur",
+                      "taxId": "32ABCDE1234F1Z5"
+                    }
+                  ],
+                  "page": 1,
+                  "limit": 20,
+                  "total": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request input is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Request input is invalid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Bearer authentication is required"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have access to this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "You do not have access to this operation"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Resource not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source location has insufficient stock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INSUFFICIENT_STOCK",
+                    "message": "Source location has insufficient stock"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An internal error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "An internal error occurred"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{id}/archive": {
+      "post": {
+        "summary": "Archive supplier",
+        "operationId": "POST_api_v1_suppliers_id_archive",
+        "tags": [
+          "suppliers"
+        ],
+        "x-roles": [
+          "admin",
+          "manager"
+        ],
+        "description": "Allowed roles: admin, manager",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-account-isolation": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expected response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Archived"
+                },
+                "example": {
+                  "isActive": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request input is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Request input is invalid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Bearer authentication is required"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have access to this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "You do not have access to this operation"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Resource not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source location has insufficient stock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INSUFFICIENT_STOCK",
+                    "message": "Source location has insufficient stock"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An internal error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "An internal error occurred"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase-orders": {
+      "post": {
+        "summary": "Create purchase order or stock entry",
+        "operationId": "POST_api_v1_purchase-orders",
+        "tags": [
+          "purchase-orders"
+        ],
+        "x-roles": [
+          "admin",
+          "manager"
+        ],
+        "description": "Admin/manager only, signed business scope. Purchase costs are confidential. stockType production records in-house output (supplier optional); distribution records goods bought for resale (active supplier required). Lines are unique active variants with quantity, unitCost (purchase price per unit), optional MRP and selling price (selling price <= MRP). Nothing moves until goods are received. Numbers follow PO/YY-YY/NNNNN per Indian financial year. With receiveNow, every line is received into locationId in the same transaction and status becomes received.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-account-isolation": true,
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Expected response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrder"
+                },
+                "example": {
+                  "isActive": true,
+                  "createdAt": "2026-11-19T09:00:00Z",
+                  "updatedAt": "2026-11-19T09:00:00Z",
+                  "purchaseOrderId": "PUR-000001",
+                  "poNo": "PO/26-27/00001",
+                  "stockType": "distribution",
+                  "supplierId": "SUP-000001",
+                  "supplierName": "Kerala Ice Works",
+                  "locationId": "LOC-000001",
+                  "expectedDate": "2026-12-05",
+                  "notes": "",
+                  "lines": [
+                    {
+                      "variantId": "MVN-000001",
+                      "quantity": 100,
+                      "unitCost": 90,
+                      "mrp": 130,
+                      "sellingPrice": 120,
+                      "name": "5kg",
+                      "receivedQuantity": 60,
+                      "amount": 9000
+                    }
+                  ],
+                  "total": 9000,
+                  "receivedAmount": 5400,
+                  "status": "partiallyReceived",
+                  "receipts": [
+                    {
+                      "receiptId": "GRN-000001",
+                      "locationId": "LOC-000001",
+                      "items": [
+                        {
+                          "variantId": "MVN-000001",
+                          "quantity": 60
+                        }
+                      ],
+                      "amount": 5400,
+                      "note": "First truck",
+                      "receivedBy": "USR-000001",
+                      "receivedAt": "2026-11-19T09:00:00Z"
+                    }
+                  ],
+                  "createdBy": "USR-000001"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request input is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Request input is invalid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Bearer authentication is required"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have access to this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "You do not have access to this operation"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Resource not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source location has insufficient stock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INSUFFICIENT_STOCK",
+                    "message": "Source location has insufficient stock"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An internal error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "An internal error occurred"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type must be application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Content-Type must be application/json"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseOrderInput"
+              },
+              "example": {
+                "stockType": "distribution",
+                "supplierId": "SUP-000001",
+                "locationId": "LOC-000001",
+                "expectedDate": "2026-12-05",
+                "notes": "",
+                "lines": [
+                  {
+                    "variantId": "MVN-000001",
+                    "quantity": 100,
+                    "unitCost": 90,
+                    "mrp": 130,
+                    "sellingPrice": 120
+                  }
+                ],
+                "receiveNow": false
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "List purchase orders",
+        "operationId": "GET_api_v1_purchase-orders",
+        "tags": [
+          "purchase-orders"
+        ],
+        "x-roles": [
+          "admin",
+          "manager"
+        ],
+        "description": "Newest first. Filters combine before pagination; dates are inclusive Indian calendar creation dates.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-account-isolation": true,
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 20
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+              "enum": [
+                "ordered",
+                "partiallyReceived",
+                "received",
+                "cancelled",
+                "closed"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "stockType",
+            "schema": {
+              "type": "string",
+              "description": "production = made in-house (supplier optional); distribution = bought from a supplier for resale (supplier required).",
+              "enum": [
+                "production",
+                "distribution"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "supplierId",
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateFrom",
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateTo",
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expected response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderList"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "isActive": true,
+                      "createdAt": "2026-11-19T09:00:00Z",
+                      "updatedAt": "2026-11-19T09:00:00Z",
+                      "purchaseOrderId": "PUR-000001",
+                      "poNo": "PO/26-27/00001",
+                      "stockType": "distribution",
+                      "supplierId": "SUP-000001",
+                      "supplierName": "Kerala Ice Works",
+                      "locationId": "LOC-000001",
+                      "expectedDate": "2026-12-05",
+                      "notes": "",
+                      "lines": [
+                        {
+                          "variantId": "MVN-000001",
+                          "quantity": 100,
+                          "unitCost": 90,
+                          "mrp": 130,
+                          "sellingPrice": 120,
+                          "name": "5kg",
+                          "receivedQuantity": 60,
+                          "amount": 9000
+                        }
+                      ],
+                      "total": 9000,
+                      "receivedAmount": 5400,
+                      "status": "partiallyReceived",
+                      "receipts": [
+                        {
+                          "receiptId": "GRN-000001",
+                          "locationId": "LOC-000001",
+                          "items": [
+                            {
+                              "variantId": "MVN-000001",
+                              "quantity": 60
+                            }
+                          ],
+                          "amount": 5400,
+                          "note": "First truck",
+                          "receivedBy": "USR-000001",
+                          "receivedAt": "2026-11-19T09:00:00Z"
+                        }
+                      ],
+                      "createdBy": "USR-000001"
+                    }
+                  ],
+                  "page": 1,
+                  "limit": 20,
+                  "total": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request input is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Request input is invalid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Bearer authentication is required"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have access to this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "You do not have access to this operation"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Resource not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source location has insufficient stock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INSUFFICIENT_STOCK",
+                    "message": "Source location has insufficient stock"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An internal error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "An internal error occurred"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase-orders/{id}": {
+      "get": {
+        "summary": "Get purchase order",
+        "operationId": "GET_api_v1_purchase-orders_id",
+        "tags": [
+          "purchase-orders"
+        ],
+        "x-roles": [
+          "admin",
+          "manager"
+        ],
+        "description": "Allowed roles: admin, manager",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-account-isolation": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expected response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrder"
+                },
+                "example": {
+                  "isActive": true,
+                  "createdAt": "2026-11-19T09:00:00Z",
+                  "updatedAt": "2026-11-19T09:00:00Z",
+                  "purchaseOrderId": "PUR-000001",
+                  "poNo": "PO/26-27/00001",
+                  "stockType": "distribution",
+                  "supplierId": "SUP-000001",
+                  "supplierName": "Kerala Ice Works",
+                  "locationId": "LOC-000001",
+                  "expectedDate": "2026-12-05",
+                  "notes": "",
+                  "lines": [
+                    {
+                      "variantId": "MVN-000001",
+                      "quantity": 100,
+                      "unitCost": 90,
+                      "mrp": 130,
+                      "sellingPrice": 120,
+                      "name": "5kg",
+                      "receivedQuantity": 60,
+                      "amount": 9000
+                    }
+                  ],
+                  "total": 9000,
+                  "receivedAmount": 5400,
+                  "status": "partiallyReceived",
+                  "receipts": [
+                    {
+                      "receiptId": "GRN-000001",
+                      "locationId": "LOC-000001",
+                      "items": [
+                        {
+                          "variantId": "MVN-000001",
+                          "quantity": 60
+                        }
+                      ],
+                      "amount": 5400,
+                      "note": "First truck",
+                      "receivedBy": "USR-000001",
+                      "receivedAt": "2026-11-19T09:00:00Z"
+                    }
+                  ],
+                  "createdBy": "USR-000001"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request input is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Request input is invalid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Bearer authentication is required"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have access to this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "You do not have access to this operation"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Resource not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source location has insufficient stock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INSUFFICIENT_STOCK",
+                    "message": "Source location has insufficient stock"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An internal error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "An internal error occurred"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Edit purchase order before any receipt",
+        "operationId": "PUT_api_v1_purchase-orders_id",
+        "tags": [
+          "purchase-orders"
+        ],
+        "x-roles": [
+          "admin",
+          "manager"
+        ],
+        "description": "Admin/manager only, signed business scope. Purchase costs are confidential. stockType production records in-house output (supplier optional); distribution records goods bought for resale (active supplier required). Lines are unique active variants with quantity, unitCost (purchase price per unit), optional MRP and selling price (selling price <= MRP). Nothing moves until goods are received. Only ordered purchase orders with no receipts can be edited; receiveNow is rejected here.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-account-isolation": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expected response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrder"
+                },
+                "example": {
+                  "isActive": true,
+                  "createdAt": "2026-11-19T09:00:00Z",
+                  "updatedAt": "2026-11-19T09:00:00Z",
+                  "purchaseOrderId": "PUR-000001",
+                  "poNo": "PO/26-27/00001",
+                  "stockType": "distribution",
+                  "supplierId": "SUP-000001",
+                  "supplierName": "Kerala Ice Works",
+                  "locationId": "LOC-000001",
+                  "expectedDate": "2026-12-05",
+                  "notes": "",
+                  "lines": [
+                    {
+                      "variantId": "MVN-000001",
+                      "quantity": 100,
+                      "unitCost": 90,
+                      "mrp": 130,
+                      "sellingPrice": 120,
+                      "name": "5kg",
+                      "receivedQuantity": 60,
+                      "amount": 9000
+                    }
+                  ],
+                  "total": 9000,
+                  "receivedAmount": 5400,
+                  "status": "partiallyReceived",
+                  "receipts": [
+                    {
+                      "receiptId": "GRN-000001",
+                      "locationId": "LOC-000001",
+                      "items": [
+                        {
+                          "variantId": "MVN-000001",
+                          "quantity": 60
+                        }
+                      ],
+                      "amount": 5400,
+                      "note": "First truck",
+                      "receivedBy": "USR-000001",
+                      "receivedAt": "2026-11-19T09:00:00Z"
+                    }
+                  ],
+                  "createdBy": "USR-000001"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request input is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Request input is invalid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Bearer authentication is required"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have access to this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "You do not have access to this operation"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Resource not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source location has insufficient stock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PURCHASE_NOT_EDITABLE",
+                    "message": "Only purchase orders with nothing received can be edited"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An internal error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "An internal error occurred"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type must be application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Content-Type must be application/json"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseOrderInput"
+              },
+              "example": {
+                "stockType": "distribution",
+                "supplierId": "SUP-000001",
+                "locationId": "LOC-000001",
+                "expectedDate": "2026-12-05",
+                "notes": "",
+                "lines": [
+                  {
+                    "variantId": "MVN-000001",
+                    "quantity": 100,
+                    "unitCost": 90,
+                    "mrp": 130,
+                    "sellingPrice": 120
+                  }
+                ],
+                "receiveNow": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase-orders/{id}/receive": {
+      "post": {
+        "summary": "Receive delivered goods into inventory",
+        "operationId": "POST_api_v1_purchase-orders_id_receive",
+        "tags": [
+          "purchase-orders"
+        ],
+        "x-roles": [
+          "admin",
+          "manager"
+        ],
+        "description": "Partial deliveries are allowed; each call is one receipt (GRN-). Quantities cannot exceed what is pending. In one transaction: stock moves into the storage location through the standard stock path (movement kind purchaseReceipt, referenceId = purchaseOrderId), the variant costPrice becomes the weighted average of stock on hand and received units (stock without a prior cost is valued at the new price), line MRP / selling price (when nonzero) become the variant MRP / price, and status becomes partiallyReceived or received. Newly issued invoices snapshot the variant cost for profit reporting.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-account-isolation": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expected response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrder"
+                },
+                "example": {
+                  "isActive": true,
+                  "createdAt": "2026-11-19T09:00:00Z",
+                  "updatedAt": "2026-11-19T09:00:00Z",
+                  "purchaseOrderId": "PUR-000001",
+                  "poNo": "PO/26-27/00001",
+                  "stockType": "distribution",
+                  "supplierId": "SUP-000001",
+                  "supplierName": "Kerala Ice Works",
+                  "locationId": "LOC-000001",
+                  "expectedDate": "2026-12-05",
+                  "notes": "",
+                  "lines": [
+                    {
+                      "variantId": "MVN-000001",
+                      "quantity": 100,
+                      "unitCost": 90,
+                      "mrp": 130,
+                      "sellingPrice": 120,
+                      "name": "5kg",
+                      "receivedQuantity": 60,
+                      "amount": 9000
+                    }
+                  ],
+                  "total": 9000,
+                  "receivedAmount": 5400,
+                  "status": "partiallyReceived",
+                  "receipts": [
+                    {
+                      "receiptId": "GRN-000001",
+                      "locationId": "LOC-000001",
+                      "items": [
+                        {
+                          "variantId": "MVN-000001",
+                          "quantity": 60
+                        }
+                      ],
+                      "amount": 5400,
+                      "note": "First truck",
+                      "receivedBy": "USR-000001",
+                      "receivedAt": "2026-11-19T09:00:00Z"
+                    }
+                  ],
+                  "createdBy": "USR-000001"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request input is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Request input is invalid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Bearer authentication is required"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have access to this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "You do not have access to this operation"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Resource not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source location has insufficient stock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "exceeds": {
+                    "value": {
+                      "error": {
+                        "code": "RECEIPT_EXCEEDS_ORDER",
+                        "message": "Only 40 units of MVN-000001 are pending on this purchase order"
+                      }
+                    }
+                  },
+                  "notOpen": {
+                    "value": {
+                      "error": {
+                        "code": "PURCHASE_NOT_OPEN",
+                        "message": "This purchase order is received and cannot receive stock"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An internal error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "An internal error occurred"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type must be application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Content-Type must be application/json"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseReceiveInput"
+              },
+              "example": {
+                "locationId": "LOC-000001",
+                "items": [
+                  {
+                    "variantId": "MVN-000001",
+                    "quantity": 40
+                  }
+                ],
+                "note": "Second truck"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase-orders/{id}/cancel": {
+      "post": {
+        "summary": "Cancel or short-close purchase order",
+        "operationId": "POST_api_v1_purchase-orders_id_cancel",
+        "tags": [
+          "purchase-orders"
+        ],
+        "x-roles": [
+          "admin",
+          "manager"
+        ],
+        "description": "Reason required. An order with nothing received becomes cancelled; a partially received order becomes closed and its pending quantities are dropped. Received stock is never reversed; use a stock adjustment for supplier returns.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-account-isolation": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expected response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrder"
+                },
+                "example": {
+                  "purchaseOrderId": "PUR-000001",
+                  "poNo": "PO/26-27/00001",
+                  "stockType": "distribution",
+                  "supplierId": "SUP-000001",
+                  "supplierName": "Kerala Ice Works",
+                  "locationId": "LOC-000001",
+                  "expectedDate": "2026-12-05",
+                  "notes": "",
+                  "lines": [
+                    {
+                      "variantId": "MVN-000001",
+                      "quantity": 100,
+                      "unitCost": 90,
+                      "mrp": 130,
+                      "sellingPrice": 120,
+                      "name": "5kg",
+                      "receivedQuantity": 60,
+                      "amount": 9000
+                    }
+                  ],
+                  "total": 9000,
+                  "receivedAmount": 5400,
+                  "status": "closed",
+                  "receipts": [
+                    {
+                      "receiptId": "GRN-000001",
+                      "locationId": "LOC-000001",
+                      "items": [
+                        {
+                          "variantId": "MVN-000001",
+                          "quantity": 60
+                        }
+                      ],
+                      "amount": 5400,
+                      "note": "First truck",
+                      "receivedBy": "USR-000001",
+                      "receivedAt": "2026-11-19T09:00:00Z"
+                    }
+                  ],
+                  "createdBy": "USR-000001",
+                  "cancelReason": "Supplier could not deliver"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request input is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Request input is invalid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Bearer authentication is required"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have access to this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "You do not have access to this operation"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Resource not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source location has insufficient stock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "PURCHASE_NOT_OPEN",
+                    "message": "This purchase order is received and cannot be cancelled"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An internal error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "An internal error occurred"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type must be application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Content-Type must be application/json"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseCancelInput"
+              },
+              "example": {
+                "reason": "Supplier could not deliver"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/profit": {
+      "get": {
+        "summary": "Gross profit, purchases and stock valuation",
+        "operationId": "GET_api_v1_analytics_profit",
+        "tags": [
+          "analytics"
+        ],
+        "x-roles": [
+          "admin",
+          "manager"
+        ],
+        "description": "Admin/manager only, read-only single snapshot. Same period rules as sales analytics (inclusive IST dates, default this month, max 366 days, groupBy day|month). Sales are net issued-invoice line amounts. Cost of goods sold uses the unit cost snapshotted on each invoice line at issue; older lines use the variant's current average cost (estimatedUnits) or zero when no cost exists (uncostedUnits). Purchases are receipt values dated in the period, split by production and distribution. Stock valuation is current on-hand quantity at average cost, selling price and MRP; potentialProfit = selling value - cost value. Rows rank by gross profit, then stock on hand.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-account-isolation": true,
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 20
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateFrom",
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateTo",
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "productId",
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+            }
+          },
+          {
+            "in": "query",
+            "name": "variantId",
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+            }
+          },
+          {
+            "in": "query",
+            "name": "groupBy",
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+              "enum": [
+                "day",
+                "month"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "trendPage",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "trendLimit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expected response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfitReport"
+                },
+                "example": {
+                  "period": {
+                    "dateFrom": "2026-11-20",
+                    "dateTo": "2026-11-20",
+                    "timeZone": "Asia/Kolkata"
+                  },
+                  "filters": {},
+                  "groupBy": "day",
+                  "summary": {
+                    "salesAmount": 2160,
+                    "costOfGoodsSold": 1620,
+                    "grossProfit": 540,
+                    "marginPercent": 25,
+                    "unitsSold": 18,
+                    "invoiceCount": 1,
+                    "estimatedUnits": 0,
+                    "uncostedUnits": 0
+                  },
+                  "purchases": {
+                    "total": 5400,
+                    "production": 0,
+                    "distribution": 5400,
+                    "receiptCount": 1
+                  },
+                  "stock": {
+                    "onHandQuantity": 42,
+                    "costValue": 3780,
+                    "sellingValue": 5040,
+                    "mrpValue": 5460,
+                    "potentialProfit": 1260
+                  },
+                  "products": {
+                    "items": [
+                      {
+                        "productId": "MPN-000001",
+                        "productName": "ICE",
+                        "variantId": "MVN-000001",
+                        "variantName": "5kg",
+                        "unitsSold": 18,
+                        "salesAmount": 2160,
+                        "costOfGoodsSold": 1620,
+                        "grossProfit": 540,
+                        "marginPercent": 25,
+                        "costPrice": 90,
+                        "sellingPrice": 120,
+                        "mrp": 130,
+                        "onHandQuantity": 42
+                      }
+                    ],
+                    "page": 1,
+                    "limit": 20,
+                    "total": 1
+                  },
+                  "trend": {
+                    "items": [
+                      {
+                        "date": "2026-11-20",
+                        "salesAmount": 2160,
+                        "costOfGoodsSold": 1620,
+                        "grossProfit": 540
+                      }
+                    ],
+                    "page": 1,
+                    "limit": 31,
+                    "total": 1
+                  },
+                  "note": "Gross profit = net invoice sales minus the average purchase cost of the units sold. Cancelled invoices are excluded. Expenses outside purchases are not included.",
+                  "generatedAt": "2026-11-20T09:00:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request input is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Request input is invalid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Bearer authentication is required"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have access to this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "You do not have access to this operation"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Resource not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source location has insufficient stock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INSUFFICIENT_STOCK",
+                    "message": "Source location has insufficient stock"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An internal error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "An internal error occurred"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -23114,6 +25214,13 @@
             "format": "double",
             "minimum": 0.01,
             "maximum": 1000000000
+          },
+          "mrp": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Optional maximum retail price; 0 means not set. price cannot exceed a set MRP."
           }
         },
         "required": [
@@ -23125,7 +25232,8 @@
           "productId": "MPN-000001",
           "name": "5kg",
           "sku": "ICE-5",
-          "price": 120
+          "price": 120,
+          "mrp": 130
         }
       },
       "Variant": {
@@ -23165,6 +25273,20 @@
             "format": "double",
             "minimum": 0.01,
             "maximum": 1000000000
+          },
+          "mrp": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Optional maximum retail price; 0 means not set. price cannot exceed a set MRP."
+          },
+          "costPrice": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Weighted-average purchase cost of stock on hand, updated on purchase receipts. Returned as 0 to warehouse staff and delivery partners."
           }
         },
         "required": [
@@ -23175,7 +25297,9 @@
           "productId",
           "name",
           "sku",
-          "price"
+          "price",
+          "mrp",
+          "costPrice"
         ],
         "example": {
           "isActive": true,
@@ -23185,7 +25309,9 @@
           "productId": "MPN-000001",
           "name": "5kg",
           "sku": "ICE-5",
-          "price": 120
+          "price": 120,
+          "mrp": 130,
+          "costPrice": 92.5
         }
       },
       "PriceInput": {
@@ -29069,7 +31195,9 @@
               "productId": "MPN-000001",
               "name": "5kg",
               "sku": "ICE-5",
-              "price": 120
+              "price": 120,
+              "mrp": 130,
+              "costPrice": 92.5
             }
           ],
           "page": 1,
@@ -29872,6 +32000,1197 @@
           "$ref": "#/components/schemas/Movement"
         },
         "maxItems": 200
+      },
+      "SupplierInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "phone": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+            "maxLength": 30
+          },
+          "email": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+            "maxLength": 200
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "taxId": {
+            "type": "string",
+            "description": "GSTIN or other tax ID",
+            "maxLength": 50
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "example": {
+          "name": "Kerala Ice Works",
+          "phone": "9000000010",
+          "email": "sales@keralaice.example",
+          "address": "Industrial Estate, Thrissur",
+          "taxId": "32ABCDE1234F1Z5"
+        }
+      },
+      "Supplier": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "isActive": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "supplierId": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "phone": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+            "maxLength": 30
+          },
+          "email": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+            "maxLength": 200
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "taxId": {
+            "type": "string",
+            "description": "GSTIN or other tax ID",
+            "maxLength": 50
+          }
+        },
+        "required": [
+          "isActive",
+          "createdAt",
+          "updatedAt",
+          "supplierId",
+          "name",
+          "phone",
+          "email",
+          "address",
+          "taxId"
+        ],
+        "example": {
+          "isActive": true,
+          "createdAt": "2026-11-19T09:00:00Z",
+          "updatedAt": "2026-11-19T09:00:00Z",
+          "supplierId": "SUP-000001",
+          "name": "Kerala Ice Works",
+          "phone": "9000000010",
+          "email": "sales@keralaice.example",
+          "address": "Industrial Estate, Thrissur",
+          "taxId": "32ABCDE1234F1Z5"
+        }
+      },
+      "SupplierList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Supplier"
+            },
+            "maxItems": 200
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "limit",
+          "total"
+        ],
+        "example": {
+          "items": [
+            {
+              "isActive": true,
+              "createdAt": "2026-11-19T09:00:00Z",
+              "updatedAt": "2026-11-19T09:00:00Z",
+              "supplierId": "SUP-000001",
+              "name": "Kerala Ice Works",
+              "phone": "9000000010",
+              "email": "sales@keralaice.example",
+              "address": "Industrial Estate, Thrissur",
+              "taxId": "32ABCDE1234F1Z5"
+            }
+          ],
+          "page": 1,
+          "limit": 20,
+          "total": 1
+        }
+      },
+      "PurchaseLineInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "unitCost": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Purchase price per unit (production cost for production stock)."
+          },
+          "mrp": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Optional. Becomes the variant MRP when received; 0 keeps the current MRP."
+          },
+          "sellingPrice": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Optional. Becomes the variant selling price when received; 0 keeps the current price. Cannot exceed MRP."
+          }
+        },
+        "required": [
+          "variantId",
+          "quantity",
+          "unitCost"
+        ],
+        "example": {
+          "variantId": "MVN-000001",
+          "quantity": 100,
+          "unitCost": 90,
+          "mrp": 130,
+          "sellingPrice": 120
+        }
+      },
+      "PurchaseOrderInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "stockType": {
+            "type": "string",
+            "description": "production = made in-house (supplier optional); distribution = bought from a supplier for resale (supplier required).",
+            "enum": [
+              "production",
+              "distribution"
+            ]
+          },
+          "supplierId": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "locationId": {
+            "type": "string",
+            "description": "Default storage location for receipts. Required with receiveNow."
+          },
+          "expectedDate": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+            "format": "date"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseLineInput"
+            },
+            "maxItems": 200
+          },
+          "receiveNow": {
+            "type": "boolean",
+            "description": "Create and receive every line into locationId in the same transaction (production output or counter purchase). Create only."
+          }
+        },
+        "required": [
+          "stockType",
+          "lines"
+        ],
+        "example": {
+          "stockType": "distribution",
+          "supplierId": "SUP-000001",
+          "locationId": "LOC-000001",
+          "expectedDate": "2026-12-05",
+          "notes": "",
+          "lines": [
+            {
+              "variantId": "MVN-000001",
+              "quantity": 100,
+              "unitCost": 90,
+              "mrp": 130,
+              "sellingPrice": 120
+            }
+          ],
+          "receiveNow": false
+        }
+      },
+      "PurchaseLine": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "receivedQuantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unitCost": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "amount": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "quantity x unitCost"
+          },
+          "mrp": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "sellingPrice": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000
+          }
+        },
+        "required": [
+          "variantId",
+          "name",
+          "quantity",
+          "receivedQuantity",
+          "unitCost",
+          "amount",
+          "mrp",
+          "sellingPrice"
+        ],
+        "example": {
+          "variantId": "MVN-000001",
+          "quantity": 100,
+          "unitCost": 90,
+          "mrp": 130,
+          "sellingPrice": 120,
+          "name": "5kg",
+          "receivedQuantity": 60,
+          "amount": 9000
+        }
+      },
+      "PurchaseReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "receiptId": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "locationId": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "maxItems": 200
+          },
+          "amount": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "receivedBy": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "receiptId",
+          "locationId",
+          "items",
+          "amount",
+          "note",
+          "receivedBy",
+          "receivedAt"
+        ],
+        "example": {
+          "receiptId": "GRN-000001",
+          "locationId": "LOC-000001",
+          "items": [
+            {
+              "variantId": "MVN-000001",
+              "quantity": 60
+            }
+          ],
+          "amount": 5400,
+          "note": "First truck",
+          "receivedBy": "USR-000001",
+          "receivedAt": "2026-11-19T09:00:00Z"
+        }
+      },
+      "PurchaseOrder": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "isActive": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "purchaseOrderId": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "poNo": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+            "pattern": "^PO/[0-9]{2}-[0-9]{2}/[0-9]{5}$"
+          },
+          "stockType": {
+            "type": "string",
+            "description": "production = made in-house (supplier optional); distribution = bought from a supplier for resale (supplier required).",
+            "enum": [
+              "production",
+              "distribution"
+            ]
+          },
+          "supplierId": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "supplierName": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "locationId": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "expectedDate": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+            "format": "date"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseLine"
+            },
+            "maxItems": 200
+          },
+          "total": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "receivedAmount": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "status": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+            "enum": [
+              "ordered",
+              "partiallyReceived",
+              "received",
+              "cancelled",
+              "closed"
+            ]
+          },
+          "receipts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReceipt"
+            },
+            "maxItems": 200
+          },
+          "cancelReason": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "createdBy": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          }
+        },
+        "required": [
+          "isActive",
+          "createdAt",
+          "updatedAt",
+          "purchaseOrderId",
+          "poNo",
+          "stockType",
+          "notes",
+          "lines",
+          "total",
+          "receivedAmount",
+          "status",
+          "receipts",
+          "createdBy"
+        ],
+        "example": {
+          "isActive": true,
+          "createdAt": "2026-11-19T09:00:00Z",
+          "updatedAt": "2026-11-19T09:00:00Z",
+          "purchaseOrderId": "PUR-000001",
+          "poNo": "PO/26-27/00001",
+          "stockType": "distribution",
+          "supplierId": "SUP-000001",
+          "supplierName": "Kerala Ice Works",
+          "locationId": "LOC-000001",
+          "expectedDate": "2026-12-05",
+          "notes": "",
+          "lines": [
+            {
+              "variantId": "MVN-000001",
+              "quantity": 100,
+              "unitCost": 90,
+              "mrp": 130,
+              "sellingPrice": 120,
+              "name": "5kg",
+              "receivedQuantity": 60,
+              "amount": 9000
+            }
+          ],
+          "total": 9000,
+          "receivedAmount": 5400,
+          "status": "partiallyReceived",
+          "receipts": [
+            {
+              "receiptId": "GRN-000001",
+              "locationId": "LOC-000001",
+              "items": [
+                {
+                  "variantId": "MVN-000001",
+                  "quantity": 60
+                }
+              ],
+              "amount": 5400,
+              "note": "First truck",
+              "receivedBy": "USR-000001",
+              "receivedAt": "2026-11-19T09:00:00Z"
+            }
+          ],
+          "createdBy": "USR-000001"
+        }
+      },
+      "PurchaseOrderList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseOrder"
+            },
+            "maxItems": 200
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "limit",
+          "total"
+        ],
+        "example": {
+          "items": [
+            {
+              "isActive": true,
+              "createdAt": "2026-11-19T09:00:00Z",
+              "updatedAt": "2026-11-19T09:00:00Z",
+              "purchaseOrderId": "PUR-000001",
+              "poNo": "PO/26-27/00001",
+              "stockType": "distribution",
+              "supplierId": "SUP-000001",
+              "supplierName": "Kerala Ice Works",
+              "locationId": "LOC-000001",
+              "expectedDate": "2026-12-05",
+              "notes": "",
+              "lines": [
+                {
+                  "variantId": "MVN-000001",
+                  "quantity": 100,
+                  "unitCost": 90,
+                  "mrp": 130,
+                  "sellingPrice": 120,
+                  "name": "5kg",
+                  "receivedQuantity": 60,
+                  "amount": 9000
+                }
+              ],
+              "total": 9000,
+              "receivedAmount": 5400,
+              "status": "partiallyReceived",
+              "receipts": [
+                {
+                  "receiptId": "GRN-000001",
+                  "locationId": "LOC-000001",
+                  "items": [
+                    {
+                      "variantId": "MVN-000001",
+                      "quantity": 60
+                    }
+                  ],
+                  "amount": 5400,
+                  "note": "First truck",
+                  "receivedBy": "USR-000001",
+                  "receivedAt": "2026-11-19T09:00:00Z"
+                }
+              ],
+              "createdBy": "USR-000001"
+            }
+          ],
+          "page": 1,
+          "limit": 20,
+          "total": 1
+        }
+      },
+      "PurchaseReceiveInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "locationId": {
+            "type": "string",
+            "description": "Storage location; defaults to the order's locationId."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "maxItems": 200,
+            "description": "Quantities delivered now. Empty receives everything still pending."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "example": {
+          "locationId": "LOC-000001",
+          "items": [
+            {
+              "variantId": "MVN-000001",
+              "quantity": 40
+            }
+          ],
+          "note": "Second truck"
+        }
+      },
+      "PurchaseCancelInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "example": {
+          "reason": "Supplier could not deliver"
+        }
+      },
+      "ProfitSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "salesAmount": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "costOfGoodsSold": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "grossProfit": {
+            "type": "number",
+            "format": "double"
+          },
+          "marginPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "unitsSold": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "invoiceCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "estimatedUnits": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Units on invoices issued before cost tracking, costed at the current average cost."
+          },
+          "uncostedUnits": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Units with no purchase cost recorded; counted at zero cost."
+          }
+        },
+        "required": [
+          "salesAmount",
+          "costOfGoodsSold",
+          "grossProfit",
+          "marginPercent",
+          "unitsSold",
+          "invoiceCount",
+          "estimatedUnits",
+          "uncostedUnits"
+        ],
+        "example": {
+          "salesAmount": 2160,
+          "costOfGoodsSold": 1620,
+          "grossProfit": 540,
+          "marginPercent": 25,
+          "unitsSold": 18,
+          "invoiceCount": 1,
+          "estimatedUnits": 0,
+          "uncostedUnits": 0
+        }
+      },
+      "PurchaseTotals": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "total": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "production": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "distribution": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "receiptCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "total",
+          "production",
+          "distribution",
+          "receiptCount"
+        ],
+        "example": {
+          "total": 5400,
+          "production": 0,
+          "distribution": 5400,
+          "receiptCount": 1
+        }
+      },
+      "StockValuation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "onHandQuantity": {
+            "type": "integer"
+          },
+          "costValue": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "sellingValue": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "mrpValue": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "potentialProfit": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "onHandQuantity",
+          "costValue",
+          "sellingValue",
+          "mrpValue",
+          "potentialProfit"
+        ],
+        "example": {
+          "onHandQuantity": 42,
+          "costValue": 3780,
+          "sellingValue": 5040,
+          "mrpValue": 5460,
+          "potentialProfit": 1260
+        }
+      },
+      "ProfitVariant": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "productName": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "variantId": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "variantName": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "unitsSold": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "salesAmount": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "costOfGoodsSold": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "grossProfit": {
+            "type": "number",
+            "format": "double"
+          },
+          "marginPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "costPrice": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "sellingPrice": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "mrp": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "onHandQuantity": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "productId",
+          "productName",
+          "variantId",
+          "variantName",
+          "unitsSold",
+          "salesAmount",
+          "costOfGoodsSold",
+          "grossProfit",
+          "marginPercent",
+          "costPrice",
+          "sellingPrice",
+          "mrp",
+          "onHandQuantity"
+        ],
+        "example": {
+          "productId": "MPN-000001",
+          "productName": "ICE",
+          "variantId": "MVN-000001",
+          "variantName": "5kg",
+          "unitsSold": 18,
+          "salesAmount": 2160,
+          "costOfGoodsSold": 1620,
+          "grossProfit": 540,
+          "marginPercent": 25,
+          "costPrice": 90,
+          "sellingPrice": 120,
+          "mrp": 130,
+          "onHandQuantity": 42
+        }
+      },
+      "ProfitVariantList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfitVariant"
+            },
+            "maxItems": 200
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "limit",
+          "total"
+        ],
+        "example": {
+          "items": [
+            {
+              "productId": "MPN-000001",
+              "productName": "ICE",
+              "variantId": "MVN-000001",
+              "variantName": "5kg",
+              "unitsSold": 18,
+              "salesAmount": 2160,
+              "costOfGoodsSold": 1620,
+              "grossProfit": 540,
+              "marginPercent": 25,
+              "costPrice": 90,
+              "sellingPrice": 120,
+              "mrp": 130,
+              "onHandQuantity": 42
+            }
+          ],
+          "page": 1,
+          "limit": 20,
+          "total": 1
+        }
+      },
+      "ProfitPoint": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+            "format": "date"
+          },
+          "salesAmount": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "costOfGoodsSold": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0
+          },
+          "grossProfit": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "date",
+          "salesAmount",
+          "costOfGoodsSold",
+          "grossProfit"
+        ],
+        "example": {
+          "date": "2026-11-20",
+          "salesAmount": 2160,
+          "costOfGoodsSold": 1620,
+          "grossProfit": 540
+        }
+      },
+      "ProfitPointList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfitPoint"
+            },
+            "maxItems": 200
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "limit",
+          "total"
+        ],
+        "example": {
+          "items": [
+            {
+              "date": "2026-11-20",
+              "salesAmount": 2160,
+              "costOfGoodsSold": 1620,
+              "grossProfit": 540
+            }
+          ],
+          "page": 1,
+          "limit": 31,
+          "total": 1
+        }
+      },
+      "ProfitReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/SalesPeriod"
+          },
+          "filters": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+            }
+          },
+          "groupBy": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip.",
+            "enum": [
+              "day",
+              "month"
+            ]
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ProfitSummary"
+          },
+          "purchases": {
+            "$ref": "#/components/schemas/PurchaseTotals"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/StockValuation"
+          },
+          "products": {
+            "$ref": "#/components/schemas/ProfitVariantList"
+          },
+          "trend": {
+            "$ref": "#/components/schemas/ProfitPointList"
+          },
+          "note": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "period",
+          "filters",
+          "groupBy",
+          "summary",
+          "purchases",
+          "stock",
+          "products",
+          "trend",
+          "note",
+          "generatedAt"
+        ],
+        "example": {
+          "period": {
+            "dateFrom": "2026-11-20",
+            "dateTo": "2026-11-20",
+            "timeZone": "Asia/Kolkata"
+          },
+          "filters": {},
+          "groupBy": "day",
+          "summary": {
+            "salesAmount": 2160,
+            "costOfGoodsSold": 1620,
+            "grossProfit": 540,
+            "marginPercent": 25,
+            "unitsSold": 18,
+            "invoiceCount": 1,
+            "estimatedUnits": 0,
+            "uncostedUnits": 0
+          },
+          "purchases": {
+            "total": 5400,
+            "production": 0,
+            "distribution": 5400,
+            "receiptCount": 1
+          },
+          "stock": {
+            "onHandQuantity": 42,
+            "costValue": 3780,
+            "sellingValue": 5040,
+            "mrpValue": 5460,
+            "potentialProfit": 1260
+          },
+          "products": {
+            "items": [
+              {
+                "productId": "MPN-000001",
+                "productName": "ICE",
+                "variantId": "MVN-000001",
+                "variantName": "5kg",
+                "unitsSold": 18,
+                "salesAmount": 2160,
+                "costOfGoodsSold": 1620,
+                "grossProfit": 540,
+                "marginPercent": 25,
+                "costPrice": 90,
+                "sellingPrice": 120,
+                "mrp": 130,
+                "onHandQuantity": 42
+              }
+            ],
+            "page": 1,
+            "limit": 20,
+            "total": 1
+          },
+          "trend": {
+            "items": [
+              {
+                "date": "2026-11-20",
+                "salesAmount": 2160,
+                "costOfGoodsSold": 1620,
+                "grossProfit": 540
+              }
+            ],
+            "page": 1,
+            "limit": 31,
+            "total": 1
+          },
+          "note": "Gross profit = net invoice sales minus the average purchase cost of the units sold. Cancelled invoices are excluded. Expenses outside purchases are not included.",
+          "generatedAt": "2026-11-20T09:00:00Z"
+        }
       }
     }
   }

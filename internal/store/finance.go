@@ -27,7 +27,12 @@ func (s *Store) createInvoice(sc mongo.SessionContext, a Actor, tripID string, o
 		if total > 100000000000 {
 			return out, apperr.Validation("Invoice total must be at most 1,000,000,000")
 		}
-		lines = append(lines, InvoiceLine{VariantID: v.VariantID, Name: v.Name, Quantity: it.Quantity, UnitPrice: v.Price, Amount: money(amount)})
+		line := InvoiceLine{VariantID: v.VariantID, Name: v.Name, Quantity: it.Quantity, UnitPrice: v.Price, Amount: money(amount)}
+		if cents(v.CostPrice) > 0 {
+			cost := v.CostPrice
+			line.UnitCost = &cost
+		}
+		lines = append(lines, line)
 	}
 	orderSubtotal := total
 	if o.Discount != nil && o.Discount.Type == "fixed" {

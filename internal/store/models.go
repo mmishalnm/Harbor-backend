@@ -28,6 +28,11 @@ type Variant struct {
 	Name      string  `json:"name" bson:"name"`
 	SKU       string  `json:"sku" bson:"sku"`
 	Price     float64 `json:"price" bson:"price"`
+	// MRP is the maximum retail price printed on the pack.
+	MRP float64 `json:"mrp" bson:"mrp"`
+	// CostPrice is the weighted-average purchase cost of stock on hand. It is
+	// hidden from warehouse staff and delivery partners.
+	CostPrice float64 `json:"costPrice" bson:"costPrice"`
 }
 type Warehouse struct {
 	Base        `bson:",inline"`
@@ -147,6 +152,9 @@ type InvoiceLine struct {
 	Quantity       int64   `json:"quantity" bson:"quantity"`
 	UnitPrice      float64 `json:"unitPrice" bson:"unitPrice"`
 	Amount         float64 `json:"amount" bson:"amount"`
+	// UnitCost snapshots the variant's average cost when the invoice is issued.
+	// It is used only for profit reporting and never sent to clients.
+	UnitCost *float64 `json:"-" bson:"unitCost,omitempty"`
 }
 type Invoice struct {
 	Subtotal       float64   `json:"subtotal" bson:"subtotal"`

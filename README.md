@@ -1,5 +1,35 @@
 # Harbor-backend
 
+## Purchases, production stock and profit (backend 1.15.0 / app 1.12.0+15)
+
+Admins and managers record every stock entry as a **purchase order** with a `stockType`:
+
+- `distribution`: goods bought from a supplier for resale. An active supplier is required (`POST /api/v1/suppliers`).
+- `production`: goods made in-house. A supplier is optional; `unitCost` is the production cost per unit.
+
+Each line has `variantId`, `quantity`, `unitCost` (purchase price per unit), and optional `mrp` and `sellingPrice` (selling price cannot exceed MRP). Numbers follow `PO/YY-YY/NNNNN` per Indian financial year.
+
+```json
+POST /api/v1/purchase-orders
+{ "stockType": "distribution", "supplierId": "SUP-000001", "locationId": "LOC-000001",
+  "lines": [{ "variantId": "MVN-000001", "quantity": 100, "unitCost": 90, "mrp": 130, "sellingPrice": 120 }] }
+```
+
+Creating an order does not move stock. As goods arrive, `POST /api/v1/purchase-orders/{id}/receive` with `{ "locationId", "items": [{ "variantId", "quantity" }], "note" }` (empty `items` receives everything pending). Partial deliveries are allowed; over-receipt returns `RECEIPT_EXCEEDS_ORDER`. In one transaction each receipt:
+
+1. moves stock into the storage location through `move()` (movement kind `purchaseReceipt`, referenceId = purchase order ID),
+2. sets the variant `costPrice` to the weighted average of stock on hand and the received units (stock that had no cost takes the new price),
+3. applies the line MRP / selling price (when nonzero) to the variant, and
+4. sets status to `partiallyReceived` or `received`.
+
+Use `"receiveNow": true` on create to add stock immediately (typical for production). Orders with nothing received can be edited (`PUT`) or cancelled; partially received orders are short-closed (`closed`) with `POST /{id}/cancel`. Received stock is never reversed automatically; use a stock adjustment for supplier returns.
+
+**Profit.** New invoices snapshot the variant's average cost on each line (stored, never returned to clients). `GET /api/v1/analytics/profit` (admin/manager, same date rules as sales analytics) returns net sales, cost of goods sold, gross profit and margin; purchases received in the period split by production/distribution; current stock value at cost, selling price and MRP with potential profit; per-product rows and a trend. Invoices issued before this release use the variant's current average cost (`estimatedUnits`); products with no recorded cost count as zero (`uncostedUnits`) so you can see what still needs a cost. Gross profit excludes expenses other than purchase cost.
+
+Costs are confidential: purchase and profit endpoints are admin/manager only, and `costPrice` is returned as 0 to warehouse staff and delivery partners.
+
+In Flutter: **Manage → Purchases & stock entries** (or the Purchases rail item on tablets, or the **+** menu on Stock) to create purchase orders, add production stock, receive deliveries and manage suppliers. **Finance → Profit** shows the profit report. Variants accept an optional MRP. Deploy backend **1.15.0** and app **1.12.0+15** together. Run `python3 scripts/generate_openapi.py` after contract changes; `HARBOR_TEST_MONGO_URI=... go test ./...` runs the end-to-end purchase/profit test.
+
 ## Plan charges and manual subscription billing (backend 1.14.0 / app 1.11.0+14)
 
 Harbor's **superadmin** sets the INR charge per monthly/yearly cycle at **Platform → Plans → Create/Edit plan → Charge per billing cycle**. `price: 0` keeps a free plan. Omitted price defaults to zero on create and preserves the old fee on edit. Accepted subscriptions keep their saved price/limits; editing a catalog plan does not silently reprice existing tenants. A tenant can explicitly switch to its updated terms. No previous payment is transferred, prorated or refunded on a plan switch.

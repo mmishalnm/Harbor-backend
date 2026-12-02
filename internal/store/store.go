@@ -187,7 +187,7 @@ func (s *Store) ListResources(ctx context.Context, a Actor, resource string, p P
 	ctx = database.WithAccount(ctx, a.AccountID)
 	f := bson.M{}
 	sort := bson.D{{Key: "createdAt", Value: -1}}
-	if id := map[string]string{"trips": "tripId", "stockMovements": "movementId", "invoices": "invoiceId", "payments": "paymentId", "paymentAllocations": "allocationKey", "settlements": "tripId"}[resource]; id != "" {
+	if id := map[string]string{"trips": "tripId", "stockMovements": "movementId", "invoices": "invoiceId", "payments": "paymentId", "paymentAllocations": "allocationKey", "settlements": "tripId", "purchaseOrders": "purchaseOrderId"}[resource]; id != "" {
 		sort = append(sort, bson.E{Key: id, Value: -1})
 	}
 	if err := ValidatePage(p); err != nil {
@@ -223,7 +223,29 @@ func (s *Store) ListResources(ctx context.Context, a Actor, resource string, p P
 	case "products":
 		return list[Product](ctx, s, resource, f, p, bson.D{{Key: "productId", Value: 1}})
 	case "variants":
-		return list[Variant](ctx, s, resource, f, p, bson.D{{Key: "variantId", Value: 1}})
+		rows, err := list[Variant](ctx, s, resource, f, p, bson.D{{Key: "variantId", Value: 1}})
+		if a.Role != Admin && a.Role != Manager {
+			for i := range rows.Items {
+				rows.Items[i].CostPrice = 0
+			}
+		}
+		return rows, err
+	case "suppliers":
+		if err := adminOnly(); err != nil {
+			return nil, err
+		}
+		return list[Supplier](ctx, s, resource, f, p, bson.D{{Key: "supplierId", Value: 1}})
+	case "purchaseOrders":
+		if err := adminOnly(); err != nil {
+			return nil, err
+		}
+		rows, err := list[PurchaseOrder](ctx, s, resource, f, p, sort)
+		for i := range rows.Items {
+			if rows.Items[i].Receipts == nil {
+				rows.Items[i].Receipts = []PurchaseReceipt{}
+			}
+		}
+		return rows, err
 	case "warehouses":
 		return list[Warehouse](ctx, s, resource, f, p, bson.D{{Key: "warehouseId", Value: 1}})
 	case "locations":
@@ -326,7 +348,7 @@ func (s *Store) GetInvoice(ctx context.Context, a Actor, id string) (Invoice, er
 }
 
 func (s *Store) Archive(ctx context.Context, a Actor, resource, id string) error {
-	fields := map[string]string{"products": "productId", "variants": "variantId", "customers": "customerId", "users": "userId", "coupons": "couponId"}
+	fields := map[string]string{"products": "productId", "variants": "variantId", "customers": "customerId", "users": "userId", "coupons": "couponId", "suppliers": "supplierId"}
 	field, ok := fields[resource]
 	if !ok {
 		return apperr.NotFound()

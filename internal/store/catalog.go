@@ -18,6 +18,7 @@ type VariantInput struct {
 	Name      string  `json:"name"`
 	SKU       string  `json:"sku"`
 	Price     float64 `json:"price"`
+	MRP       float64 `json:"mrp"`
 }
 type WarehouseInput struct {
 	Name string `json:"name"`
@@ -66,6 +67,12 @@ func (s *Store) CreateVariant(ctx context.Context, a Actor, in VariantInput) (Va
 	if err := validMoney(in.Price, false); err != nil {
 		return out, err
 	}
+	if err := validMoney(in.MRP, true); err != nil {
+		return out, apperr.Validation("mrp must be zero or positive and at most 1,000,000,000")
+	}
+	if cents(in.MRP) > 0 && cents(in.Price) > cents(in.MRP) {
+		return out, apperr.Validation("price cannot be more than mrp")
+	}
 	if len(in.SKU) > 100 {
 		return out, apperr.Validation("sku must be at most 100 bytes")
 	}
@@ -81,7 +88,7 @@ func (s *Store) CreateVariant(ctx context.Context, a Actor, in VariantInput) (Va
 		if err != nil {
 			return err
 		}
-		out = Variant{s.base(), id, in.ProductID, strings.TrimSpace(in.Name), in.SKU, RoundMoney(in.Price)}
+		out = Variant{Base: s.base(), VariantID: id, ProductID: in.ProductID, Name: strings.TrimSpace(in.Name), SKU: in.SKU, Price: RoundMoney(in.Price), MRP: RoundMoney(in.MRP)}
 		return insert(sc, s.col("variants"), out)
 	})
 	return out, err

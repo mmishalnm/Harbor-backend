@@ -230,6 +230,7 @@ func (s *Server) register() {
 		}
 		return s.Store.SalesAnalytics(r.Context(), a, filters, p, trend)
 	})
+	s.registerPurchasing()
 	s.add("POST", "/api/v1/products", admins, 201, body(func(a store.Actor, r *http.Request, in store.ProductInput) (any, error) {
 		return s.Store.CreateProduct(r.Context(), a, in)
 	}))
@@ -394,7 +395,7 @@ func (s *Server) register() {
 	}) (any, error) {
 		return s.Store.CancelInvoice(r.Context(), a, r.PathValue("id"), in.Reason)
 	}))
-	for _, resource := range []string{"products", "variants", "warehouses", "locations", "vehicles", "customers", "users", "orders", "trips", "stocks", "stockMovements", "invoices", "payments", "paymentAllocations", "settlements"} {
+	for _, resource := range []string{"products", "variants", "warehouses", "locations", "vehicles", "customers", "users", "orders", "trips", "stocks", "stockMovements", "invoices", "payments", "paymentAllocations", "settlements", "suppliers"} {
 		roles := admins
 		switch resource {
 		case "products", "variants", "warehouses", "locations", "vehicles", "trips":
@@ -410,13 +411,13 @@ func (s *Server) register() {
 				return nil, err
 			}
 			f := map[string]string{}
-			for _, key := range []string{"warehouseId", "productId", "locationId", "variantId", "customerId", "tripId", "isActive", "status", "source", "fulfillmentType", "deliveryPartnerId", "dateFrom", "dateTo", "method", "kind", "role", "vehicleId", "receivedBy", "hasDifference"} {
+			for _, key := range []string{"warehouseId", "productId", "locationId", "variantId", "customerId", "tripId", "isActive", "status", "source", "fulfillmentType", "deliveryPartnerId", "dateFrom", "dateTo", "method", "kind", "role", "vehicleId", "receivedBy", "hasDifference", "stockType", "supplierId"} {
 				f[key] = r.URL.Query().Get(key)
 			}
 			return s.Store.ListResources(r.Context(), a, resource, p, f)
 		})
 	}
-	for _, resource := range []string{"products", "variants", "customers", "users", "coupons"} {
+	for _, resource := range []string{"products", "variants", "customers", "users", "coupons", "suppliers"} {
 		roles := admins
 		if resource == "users" {
 			roles = []string{store.Admin}
