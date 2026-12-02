@@ -1,5 +1,11 @@
 # Harbor-backend
 
+## Stock comes in only through purchases, production and returns (backend 1.20.0 / app 1.17.0+20)
+
+`POST /api/v1/stock/receive` is removed. Stock increases only through a purchase order or production entry (`POST /purchase-orders`, with `receiveNow` for goods already here), a production run, or a customer return, so every unit has a source and a cost. `POST /stock/adjust` accepts only a negative `quantityDelta` (damage, loss, count shortfall, with a reason); a positive delta returns `400`. Transfers are unchanged. Old `receive` movements stay in stock history.
+
+In Flutter: **Receive stock** is gone. Office users add stock from the location page (**Purchase stock** / **Add production stock**), the dashboard (**Add stock**) or Purchases. **Reduce stock** asks for the quantity to remove. Warehouse staff and riders can no longer add stock; they can still transfer and (riders) reduce. Integration tests seed stock with an `addStock` helper that posts a zero-cost production entry.
+
 ## Business tools for distributors and manufacturers (backend 1.19.0 / app 1.16.0+19)
 
 Admin/manager features, all scoped to the signed business and covered by platform reset. In the app: **Manage → Business tools**, plus new sections on item, customer, invoice and purchase-order pages.

@@ -8,15 +8,15 @@ import (
 )
 
 func TestAdjustmentAndLocationFilterValidation(t *testing.T) {
-	for _, delta := range []int64{-1000001, 0, 1000001} {
+	for _, delta := range []int64{-1000001, 0, 1, 1000000} {
 		if validateAdjustment(AdjustmentInput{QuantityDelta: delta, Reason: "Counted"}) == nil {
 			t.Fatal(delta)
 		}
 	}
-	if validateAdjustment(AdjustmentInput{QuantityDelta: 1, Reason: "   "}) == nil {
+	if validateAdjustment(AdjustmentInput{QuantityDelta: -1, Reason: "   "}) == nil {
 		t.Fatal("blank reason")
 	}
-	for _, delta := range []int64{-1000000, 1000000} {
+	for _, delta := range []int64{-1000000, -1} {
 		if err := validateAdjustment(AdjustmentInput{QuantityDelta: delta, Reason: "Counted"}); err != nil {
 			t.Fatal(err)
 		}

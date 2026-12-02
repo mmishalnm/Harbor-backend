@@ -24,7 +24,7 @@ func reserveOrder(t *testing.T, c testClient, f fixture, q int64) store.Order {
 func TestMongoReserve225Minus13AndBulkCancellation(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 225}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 225)
 	order := reserveOrder(t, c, f, 13)
 	if len(order.ReservedItems) != 1 || order.ReservedItems[0].Quantity != 13 || len(order.AwaitingStockItems) != 0 {
 		t.Fatal("order reservation missing", order)
@@ -55,7 +55,7 @@ func TestMongoReserve225Minus13AndBulkCancellation(t *testing.T) {
 	}
 	other, _ := signupBusiness(t, c, "reservationother", "Other business")
 	of := setupFixture(t, other, "reservationother")
-	must[store.Movement](t, other, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: of.location.LocationID, VariantID: of.variant.VariantID, Quantity: 99}, 201)
+	addStock(t, other, of.location.LocationID, of.variant.VariantID, 99)
 	reserveOrder(t, other, of, 4)
 	if availability(t, c).Totals.OnHandQuantity != 225 || availability(t, other).Totals.AvailableQuantity != 95 {
 		t.Fatal("availability crossed businesses")
@@ -66,7 +66,7 @@ func TestMongoReserve225Minus13AndBulkCancellation(t *testing.T) {
 func TestMongoReservationsProtectEarlierOrdersAndReceiveShortfall(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 5}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 5)
 	old, newer := reserveOrder(t, c, f, 4), reserveOrder(t, c, f, 4)
 	if len(newer.ReservedItems) != 1 || newer.ReservedItems[0].Quantity != 1 || newer.AwaitingStockItems[0].Quantity != 3 {
 		t.Fatal("shortfall not shown", newer)
@@ -88,7 +88,7 @@ func TestMongoReservationsProtectEarlierOrdersAndReceiveShortfall(t *testing.T) 
 	if got := availability(t, c).Totals; got.OnHandQuantity != 0 || got.ReservedQuantity != 0 || got.AwaitingStockQuantity != 3 {
 		t.Fatal("picked goods reserved twice", got)
 	}
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 3}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 3)
 	if got := availability(t, c).Totals; got.ReservedQuantity != 3 || got.AvailableQuantity != 0 || got.AwaitingStockQuantity != 0 {
 		t.Fatal("receipt did not fill oldest shortfall", got)
 	}
@@ -111,7 +111,7 @@ func TestMongoRiderSameDayTripsExplicitOrdersAndVehicleClaim(t *testing.T) {
 	}
 	wantError(t, rider, "POST", "/api/v1/trips", store.TripInput{DeliveryPartnerID: "USR-000001"}, 403, "FORBIDDEN")
 	wantError(t, rider, "POST", "/api/v1/trips", store.TripInput{StartDate: time.Now().AddDate(0, 0, 2).Format("2006-01-02")}, 400, "VALIDATION_ERROR")
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 3}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 3)
 	in := store.OrderInput{CustomerID: f.customer.CustomerID, TripID: morning.TripID, Items: []store.Item{{VariantID: f.variant.VariantID, Quantity: 2}}}
 	first := must[store.Order](t, rider, "POST", "/api/v1/orders", in, 201)
 	in.TripID = afternoon.TripID
@@ -170,7 +170,7 @@ func TestMongoBulkAssignmentIsAtomicAndRiderScoped(t *testing.T) {
 func TestMongoConcurrentOrdersCannotOverReserve(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 5}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 5)
 	codes := make(chan int, 2)
 	var wg sync.WaitGroup
 	for i := 0; i < 2; i++ {
@@ -198,7 +198,7 @@ func TestMongoConcurrentTripsCannotLoadSameVehicle(t *testing.T) {
 	f := setupFixture(t, c)
 	secondRider := createUser(t, c, "claimrider", store.DeliveryPartner)
 	van := must[store.Vehicle](t, c, "POST", "/api/v1/vehicles", store.VehicleInput{Name: "Shared planned van"}, 201)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 2}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 2)
 	actors := []testClient{loginAs(t, c, "driver"), loginAs(t, c, "claimrider")}
 	orders, trips := []store.Order{}, []store.Trip{}
 	for _, u := range []store.User{f.driver, secondRider} {
@@ -246,7 +246,7 @@ func TestMongoLegacyUnusedPlannedVanClaimCanBeReused(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 1}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 1)
 	order := reserveOrder(t, c, f, 1)
 	next := must[store.Trip](t, c, "POST", "/api/v1/trips", store.TripInput{VehicleID: van.VehicleID, DeliveryPartnerID: f.driver.UserID, OrderIDs: []string{order.OrderID}}, 201)
 	must[store.PickupResult](t, c, "POST", "/api/v1/trips/"+next.TripID+"/pickup", store.PickupInput{OrderID: order.OrderID, LocationID: f.location.LocationID, Items: order.Items}, 200)

@@ -158,7 +158,7 @@ func TestMongoBusinessSignupAndIsolation(t *testing.T) {
 			f = vf
 			quantity = 30
 		}
-		must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: quantity}, 201)
+		addStock(t, c, f.location.LocationID, f.variant.VariantID, quantity)
 	}
 	if stockAt(t, arun, af.location.LocationID, af.variant.VariantID) != 10 || stockAt(t, varun, vf.location.LocationID, vf.variant.VariantID) != 30 {
 		t.Fatal("stock crossed accounts")

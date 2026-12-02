@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Harbor by Code Wayne",
-    "version": "1.19.0",
+    "version": "1.20.0",
     "description": "Business account isolation is enforced from the signed JWT accountId on every protected operation. Do not send a tenant selector. Staff see all storage locations when their location assignment is empty, otherwise assigned locations; trips remain assignment-scoped; riders see their own trips. Warehouse, inventory and delivery backend. Quantities are whole units. Currency is INR; amounts round to two decimals. All stock and money changes are transactional. See README.md for the acceptance walkthrough, including the required 2.5kg stock receipt."
   },
   "servers": [
@@ -17704,227 +17704,6 @@
         }
       }
     },
-    "/api/v1/stock/receive": {
-      "post": {
-        "summary": "Receive storage stock",
-        "operationId": "POST_api_v1_stock_receive",
-        "tags": [
-          "stock"
-        ],
-        "x-roles": [
-          "admin",
-          "manager",
-          "warehouseStaff",
-          "deliveryPartner"
-        ],
-        "description": "Storage locations only. Delivery partners can receive, transfer and adjust storage stock without a trip. Staff/partner source access is unrestricted when the location assignment is empty; otherwise it is limited to assigned locations. Partner transfers require access to both source and destination. Partner adjustments require a nonblank reason, and physical stock cannot become negative. Other reservations recompute after physical count corrections. Admin/manager may use any active storage location in their business. Vehicle stock changes only through trip operations.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "x-account-isolation": true,
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": "Expected response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Movement"
-                },
-                "example": {
-                  "movementId": "MOV-000001",
-                  "variantId": "MVN-000001",
-                  "quantity": 100,
-                  "toLocationId": "LOC-000001",
-                  "kind": "receive",
-                  "reason": "Opening stock",
-                  "actorId": "USR-000001",
-                  "createdAt": "2026-11-19T09:00:00Z"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Request input is invalid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "VALIDATION_ERROR",
-                    "message": "Request input is invalid"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Bearer authentication is required",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "UNAUTHORIZED",
-                    "message": "Bearer authentication is required"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "You do not have access to this operation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "examples": {
-                  "role": {
-                    "value": {
-                      "error": {
-                        "code": "FORBIDDEN",
-                        "message": "You do not have access to this operation"
-                      }
-                    }
-                  },
-                  "inactive": {
-                    "value": {
-                      "error": {
-                        "code": "BUSINESS_INACTIVE",
-                        "message": "This business is deactivated. Contact Harbor support"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "NOT_FOUND",
-                    "message": "Resource not found"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Source location has insufficient stock",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "INSUFFICIENT_STOCK",
-                    "message": "Source location has insufficient stock"
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "An internal error occurred",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "INTERNAL_ERROR",
-                    "message": "An internal error occurred"
-                  }
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Content-Type must be application/json",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": {
-                    "code": "UNSUPPORTED_MEDIA_TYPE",
-                    "message": "Content-Type must be application/json"
-                  }
-                }
-              }
-            }
-          },
-          "402": {
-            "description": "Subscription required, expired, or payment needed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "examples": {
-                  "required": {
-                    "value": {
-                      "error": {
-                        "code": "SUBSCRIPTION_REQUIRED",
-                        "message": "Choose a subscription plan to use this business"
-                      }
-                    }
-                  },
-                  "expired": {
-                    "value": {
-                      "error": {
-                        "code": "SUBSCRIPTION_EXPIRED",
-                        "message": "Your subscription has ended. Choose a plan to continue"
-                      }
-                    }
-                  },
-                  "paymentRequired": {
-                    "value": {
-                      "error": {
-                        "code": "SUBSCRIPTION_PAYMENT_REQUIRED",
-                        "message": "Your trial or paid subscription period has ended. Contact Harbor to pay; access resumes after payment approval"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReceiveInput"
-              },
-              "example": {
-                "locationId": "LOC-000001",
-                "variantId": "MVN-000001",
-                "quantity": 100,
-                "reason": "Opening stock"
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/stock/transfer": {
       "post": {
         "summary": "Transfer storage stock",
@@ -17938,7 +17717,7 @@
           "warehouseStaff",
           "deliveryPartner"
         ],
-        "description": "Storage locations only. Delivery partners can receive, transfer and adjust storage stock without a trip. Staff/partner source access is unrestricted when the location assignment is empty; otherwise it is limited to assigned locations. Partner transfers require access to both source and destination. Partner adjustments require a nonblank reason, and physical stock cannot become negative. Other reservations recompute after physical count corrections. Admin/manager may use any active storage location in their business. Vehicle stock changes only through trip operations.",
+        "description": "Storage locations only. Delivery partners can transfer and adjust (reduce) storage stock without a trip. Stock is added only through purchase orders / production entries, production runs and customer returns. Staff/partner source access is unrestricted when the location assignment is empty; otherwise it is limited to assigned locations. Partner transfers require access to both source and destination. Partner adjustments require a nonblank reason, and physical stock cannot become negative. Other reservations recompute after physical count corrections. Admin/manager may use any active storage location in their business. Vehicle stock changes only through trip operations.",
         "security": [
           {
             "bearerAuth": []
@@ -18160,7 +17939,7 @@
           "manager",
           "deliveryPartner"
         ],
-        "description": "Storage locations only. Delivery partners can receive, transfer and adjust storage stock without a trip. Staff/partner source access is unrestricted when the location assignment is empty; otherwise it is limited to assigned locations. Partner transfers require access to both source and destination. Partner adjustments require a nonblank reason, and physical stock cannot become negative. Other reservations recompute after physical count corrections. Admin/manager may use any active storage location in their business. Vehicle stock changes only through trip operations.",
+        "description": "Storage locations only. Delivery partners can transfer and adjust (reduce) storage stock without a trip. Stock is added only through purchase orders / production entries, production runs and customer returns. Staff/partner source access is unrestricted when the location assignment is empty; otherwise it is limited to assigned locations. Partner transfers require access to both source and destination. Partner adjustments require a nonblank reason, and physical stock cannot become negative. Other reservations recompute after physical count corrections. Admin/manager may use any active storage location in their business. Vehicle stock changes only through trip operations.",
         "security": [
           {
             "bearerAuth": []
@@ -32830,41 +32609,6 @@
           ]
         }
       },
-      "ReceiveInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "locationId": {
-            "type": "string",
-            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
-          },
-          "variantId": {
-            "type": "string",
-            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
-          },
-          "quantity": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1,
-            "maximum": 1000000
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 2000
-          }
-        },
-        "required": [
-          "locationId",
-          "variantId",
-          "quantity"
-        ],
-        "example": {
-          "locationId": "LOC-000001",
-          "variantId": "MVN-000001",
-          "quantity": 100,
-          "reason": "Opening stock"
-        }
-      },
       "TransferInput": {
         "type": "object",
         "additionalProperties": false,
@@ -32921,8 +32665,8 @@
           "quantityDelta": {
             "type": "integer",
             "minimum": -1000000,
-            "maximum": 1000000,
-            "description": "Must be nonzero"
+            "maximum": -1,
+            "description": "Negative only: adjustments reduce stock (damage, loss, count correction). Stock is added only by purchase orders, production and customer returns."
           },
           "reason": {
             "type": "string",

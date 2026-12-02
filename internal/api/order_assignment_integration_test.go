@@ -137,7 +137,7 @@ func TestMongoOfficeOrderAssignmentCreatesReusesAndClaimsOnce(t *testing.T) {
 func TestMongoAssignmentToStartedTripAndForeignReferences(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 1}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 1)
 	trip, first := f.trip(t, f.customer.CustomerID, 1)
 	must[store.PickupResult](t, c, "POST", "/api/v1/trips/"+trip.TripID+"/pickup", store.PickupInput{OrderID: first.OrderID, LocationID: f.location.LocationID, Items: first.Items}, 200)
 	must[store.Trip](t, c, "POST", "/api/v1/trips/"+trip.TripID+"/start", nil, 200)

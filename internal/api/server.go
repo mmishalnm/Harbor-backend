@@ -266,9 +266,6 @@ func (s *Server) register() {
 	}) (any, error) {
 		return s.Store.AssignLocations(r.Context(), a, r.PathValue("id"), in.LocationIDs)
 	}))
-	s.add("POST", "/api/v1/stock/receive", storage, 201, body(func(a store.Actor, r *http.Request, in store.ReceiveInput) (any, error) {
-		return s.Store.Receive(r.Context(), a, in)
-	}))
 	s.add("POST", "/api/v1/stock/transfer", storage, 201, body(func(a store.Actor, r *http.Request, in store.TransferInput) (any, error) {
 		return s.Store.Transfer(r.Context(), a, in)
 	}))

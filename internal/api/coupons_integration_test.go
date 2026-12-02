@@ -15,7 +15,7 @@ func TestMongoCouponsSnapshotPartialDeliveryNetLedgerAndSales(t *testing.T) {
 	if !strings.HasPrefix(coupon.CouponID, "CPN-") || coupon.Code != "SAVE100" {
 		t.Fatal(coupon)
 	}
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 30}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 30)
 	old, _ := f.deliver(t, f.customer.CustomerID, 1, 0)
 	in := store.OrderInput{CustomerID: f.customer.CustomerID, Source: "phone", Items: []store.Item{{VariantID: f.variant.VariantID, Quantity: 10}}, CouponID: coupon.CouponID}
 	o := must[store.Order](t, c, "POST", "/api/v1/orders", in, 201)
@@ -113,7 +113,7 @@ func TestMongoCouponPermissionsValidationIsolationAndFreeInvoice(t *testing.T) {
 	in.CouponID = ""
 	in.Discount = &store.DiscountInput{Type: "percentage", Value: 100, Reason: "Complimentary sample"}
 	o := must[store.Order](t, c, "POST", "/api/v1/orders", in, 201)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 4}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 4)
 	van := must[store.Vehicle](t, c, "POST", "/api/v1/vehicles", store.VehicleInput{Name: "Free sample van"}, 201)
 	trip := must[store.Trip](t, c, "POST", "/api/v1/trips", store.TripInput{VehicleID: van.VehicleID, DeliveryPartnerID: f.driver.UserID, OrderIDs: []string{o.OrderID}}, 201)
 	path := "/api/v1/trips/" + trip.TripID

@@ -48,35 +48,9 @@ func (s *Store) move(sc mongo.SessionContext, a Actor, variantID string, quantit
 	return out, insert(sc, s.col("stockMovements"), out)
 }
 
-type ReceiveInput struct {
-	LocationID string `json:"locationId"`
-	VariantID  string `json:"variantId"`
-	Quantity   int64  `json:"quantity"`
-	Reason     string `json:"reason"`
-}
-
-func (s *Store) Receive(ctx context.Context, a Actor, in ReceiveInput) (Movement, error) {
-	var out Movement
-	if err := validText(in.Reason); err != nil {
-		return out, err
-	}
-	err := s.tx(ctx, a, []string{Admin, Manager, WarehouseStaff, DeliveryPartner}, func(sc mongo.SessionContext, a Actor) error {
-		if _, err := s.storage(sc, in.LocationID); err != nil {
-			return err
-		}
-		if err := checkPickup(a, in.LocationID); err != nil {
-			return err
-		}
-		var v Variant
-		if err := s.lock(sc, "variants", "variantId", in.VariantID, &v); err != nil {
-			return err
-		}
-		var err error
-		out, err = s.move(sc, a, in.VariantID, in.Quantity, "", in.LocationID, "receive", "", "", in.Reason)
-		return err
-	})
-	return out, err
-}
+// Stock only enters storage through purchase receipts (distribution or
+// production entries), production runs and customer returns, so every unit
+// has a cost and a source. There is no free-form "receive" path.
 
 type TransferInput struct {
 	FromLocationID string `json:"fromLocationId"`
@@ -125,8 +99,11 @@ type AdjustmentInput struct {
 }
 
 func validateAdjustment(in AdjustmentInput) error {
-	if in.QuantityDelta == 0 || in.QuantityDelta > 1000000 || in.QuantityDelta < -1000000 {
-		return apperr.Validation("quantityDelta must be nonzero and between -1,000,000 and 1,000,000")
+	if in.QuantityDelta > 0 {
+		return apperr.Validation("Adjustments can only reduce stock (damage, loss, count correction). Add stock with a purchase order or production entry")
+	}
+	if in.QuantityDelta == 0 || in.QuantityDelta < -1000000 {
+		return apperr.Validation("quantityDelta must be negative and at least -1,000,000")
 	}
 	if strings.TrimSpace(in.Reason) == "" {
 		return apperr.Validation("An adjustment reason is required")

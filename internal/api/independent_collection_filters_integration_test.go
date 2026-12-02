@@ -57,7 +57,7 @@ func TestMongoPartnerCollectionWithoutAnyTripAndCashSettlement(t *testing.T) {
 func TestMongoIndependentCollectionAfterDeliveryAllocatesOldestInvoice(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 2}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 2)
 	first, trip1 := f.deliver(t, f.customer.CustomerID, 1, 0)
 	second, trip2 := f.deliver(t, f.customer.CustomerID, 1, 0)
 	for _, trip := range []store.Trip{trip1, trip2} {
@@ -131,7 +131,7 @@ func TestMongoOrderFiltersCombineAcrossPagesAndPreserveAssignments(t *testing.T)
 func TestMongoMixedTripAndIndependentCashSettlesWithoutDoubleCounting(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 1}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 1)
 	_, trip := f.deliver(t, f.customer.CustomerID, 1, 1000)
 	rider := loginAs(t, c, "driver")
 	independent := must[store.Payment](t, rider, "POST", "/api/v1/payments", store.PaymentInput{CustomerID: f.customer.CustomerID, Amount: 500, Method: "cash"}, 201)

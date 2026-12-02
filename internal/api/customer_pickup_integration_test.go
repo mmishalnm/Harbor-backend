@@ -14,10 +14,10 @@ func pickupOrder(t *testing.T, c testClient, f fixture, quantity int64) store.Or
 func TestMongoCustomerPickupInvoiceStockMoneyAndStaffAccess(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 100}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 100)
 	old, _ := f.deliver(t, f.customer.CustomerID, 1, 0)
 	second := must[store.Variant](t, c, "POST", "/api/v1/variants", store.VariantInput{ProductID: f.variant.ProductID, Name: "2.5kg", Price: 65}, 201)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: second.VariantID, Quantity: 10}, 201)
+	addStock(t, c, f.location.LocationID, second.VariantID, 10)
 	in := store.OrderInput{CustomerID: f.customer.CustomerID, Source: "counter", FulfillmentType: store.CustomerPickupFulfillment, PickupLocationID: f.location.LocationID, Items: []store.Item{{VariantID: f.variant.VariantID, Quantity: 20}, {VariantID: second.VariantID, Quantity: 5}}, Discount: &store.DiscountInput{Type: "fixed", Value: 100, Reason: "Loyalty"}}
 	o := must[store.Order](t, c, "POST", "/api/v1/orders", in, 201)
 	stocks := must[store.List[store.Stock]](t, c, "GET", "/api/v1/stocks?variantId="+f.variant.VariantID, nil, 200)
@@ -76,7 +76,7 @@ func TestMongoCustomerPickupGuardsAndAtomicFailure(t *testing.T) {
 		t.Fatal(open)
 	}
 	otherLoc := must[store.Location](t, c, "POST", "/api/v1/locations", store.LocationInput{WarehouseID: f.location.WarehouseID, Name: "Other freezer", Type: "freezer"}, 201)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: otherLoc.LocationID, VariantID: f.variant.VariantID, Quantity: 10}, 201)
+	addStock(t, c, otherLoc.LocationID, f.variant.VariantID, 10)
 	// Reservations are business-wide, but collection must debit the exact location.
 	wantError(t, c, "POST", path, input, 409, "INSUFFICIENT_STOCK")
 	staff := createUser(t, c, "restrictedcounter", store.WarehouseStaff)
@@ -90,7 +90,7 @@ func TestMongoCustomerPickupGuardsAndAtomicFailure(t *testing.T) {
 	foreign, _ := signupBusiness(t, c, "foreignpickup", "Other business")
 	wantError(t, foreign, "GET", "/api/v1/orders/"+o.OrderID, nil, 404, "NOT_FOUND")
 	wantError(t, foreign, "POST", path, input, 404, "NOT_FOUND")
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 3}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 3)
 	result := must[store.CustomerCollectionResult](t, c, "POST", path, input, 200)
 	if result.Invoice.Total != 360 || result.Payment != nil || !strings.HasSuffix(result.Invoice.InvoiceNo, "/00001") {
 		t.Fatal(result)
@@ -108,7 +108,7 @@ func TestMongoCustomerPickupConcurrentCollectionAndRiderAutoTrip(t *testing.T) {
 	other := createUser(t, c, "otherpickupdriver", store.DeliveryPartner)
 	_ = other
 	wantError(t, loginAs(t, c, "otherpickupdriver"), "POST", "/api/v1/orders/"+o.OrderID+"/collect", store.CustomerCollectionInput{Items: o.Items}, 403, "FORBIDDEN")
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 1}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 1)
 	var wg sync.WaitGroup
 	results := make(chan int, 2)
 	for i := 0; i < 2; i++ {

@@ -14,7 +14,7 @@ func cashLedger(t *testing.T, c testClient, id string) store.PartnerCashLedger {
 func TestMongoPartnerCollectionsCashSalaryAndTripSettlement(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 1}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 1)
 	_, trip := f.deliver(t, f.customer.CustomerID, 1, 3500)
 	rider := loginAs(t, c, "driver")
 	must[store.Payment](t, rider, "POST", "/api/v1/payments", store.PaymentInput{CustomerID: f.customer.CustomerID, TripID: trip.TripID, Amount: 500, Method: "upi"}, 201)
@@ -91,7 +91,7 @@ func TestMongoPartnerCollectionsCashSalaryAndTripSettlement(t *testing.T) {
 func TestMongoPartnerCashConcurrentSettlementAndArchive(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 1}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 1)
 	_, trip := f.deliver(t, f.customer.CustomerID, 1, 2000)
 	createUser(t, c, "cashmanager", store.Manager)
 	manager := loginAs(t, c, "cashmanager")

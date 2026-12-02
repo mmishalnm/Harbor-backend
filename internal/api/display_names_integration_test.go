@@ -54,7 +54,7 @@ func TestMongoDisplayNamesPreserveAccountAndAssignmentAccess(t *testing.T) {
 	if resolve(varun, otherCustomer.CustomerID)[otherCustomer.CustomerID] != "Varun private store" {
 		t.Fatal("wrong account label")
 	}
-	must[store.Movement](t, arun, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 1}, 201)
+	addStock(t, arun, f.location.LocationID, f.variant.VariantID, 1)
 	must[store.PickupResult](t, arun, "POST", "/api/v1/trips/"+trip.TripID+"/pickup", store.PickupInput{OrderID: order.OrderID, LocationID: f.location.LocationID, Items: order.Items}, 200)
 	must[store.Trip](t, arun, "POST", "/api/v1/trips/"+trip.TripID+"/start", nil, 200)
 	delivered := must[store.CloseStopResult](t, rider, "POST", "/api/v1/trips/"+trip.TripID+"/stops/"+order.OrderID+"/close", store.CloseStopInput{Delivered: order.Items, PaymentMethod: "cash"}, 200)

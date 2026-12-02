@@ -12,7 +12,11 @@ func TestMongoRiderStockUpdatesRespectAssignmentsAndAudit(t *testing.T) {
 	f := setupFixture(t, c)
 	rider := loginAs(t, c, "driver")
 	other := must[store.Location](t, c, "POST", "/api/v1/locations", store.LocationInput{WarehouseID: f.location.WarehouseID, Name: "Other freezer", Type: "freezer"}, 201)
-	must[store.Movement](t, rider, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 10}, 201)
+	// Stock can only be added through purchase/production; the old direct
+	// receive route is gone and adjustments can only reduce stock.
+	wantError(t, rider, "POST", "/api/v1/stock/receive", map[string]any{"locationId": f.location.LocationID, "variantId": f.variant.VariantID, "quantity": 10}, 404, "NOT_FOUND")
+	wantError(t, c, "POST", "/api/v1/stock/adjust", store.AdjustmentInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, QuantityDelta: 5, Reason: "Found extra"}, 400, "VALIDATION_ERROR")
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 10)
 	moved := must[store.Movement](t, rider, "POST", "/api/v1/stock/adjust", store.AdjustmentInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, QuantityDelta: -2, Reason: " Damaged bags "}, 201)
 	if moved.ActorID != f.driver.UserID || moved.Reason != "Damaged bags" || stockAt(t, c, f.location.LocationID, f.variant.VariantID) != 8 {
 		t.Fatal(moved)
@@ -21,17 +25,17 @@ func TestMongoRiderStockUpdatesRespectAssignmentsAndAudit(t *testing.T) {
 	must[store.Movement](t, rider, "POST", "/api/v1/stock/transfer", store.TransferInput{FromLocationID: f.location.LocationID, ToLocationID: other.LocationID, VariantID: f.variant.VariantID, Quantity: 2}, 201)
 	must[store.User](t, c, "PUT", "/api/v1/users/"+f.driver.UserID+"/locations", map[string]any{"locationIds": []string{f.location.LocationID}}, 200)
 	rider = loginAs(t, c, "driver")
-	wantError(t, rider, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: other.LocationID, VariantID: f.variant.VariantID, Quantity: 1}, 409, "LOCATION_NOT_ASSIGNED")
+	wantError(t, rider, "POST", "/api/v1/stock/adjust", store.AdjustmentInput{LocationID: other.LocationID, VariantID: f.variant.VariantID, QuantityDelta: -1, Reason: "Count"}, 409, "LOCATION_NOT_ASSIGNED")
 	wantError(t, rider, "POST", "/api/v1/stock/transfer", store.TransferInput{FromLocationID: f.location.LocationID, ToLocationID: other.LocationID, VariantID: f.variant.VariantID, Quantity: 1}, 409, "LOCATION_NOT_ASSIGNED")
 	rows := must[store.List[store.Stock]](t, rider, "GET", "/api/v1/stocks?locationId="+other.LocationID, nil, 200)
 	if rows.Total != 0 {
 		t.Fatal(rows)
 	}
 	van := must[store.Vehicle](t, c, "POST", "/api/v1/vehicles", store.VehicleInput{Name: "Van"}, 201)
-	wantError(t, rider, "POST", "/api/v1/stock/adjust", store.AdjustmentInput{LocationID: van.VehicleID, VariantID: f.variant.VariantID, QuantityDelta: 1, Reason: "Count"}, 404, "NOT_FOUND")
+	wantError(t, rider, "POST", "/api/v1/stock/adjust", store.AdjustmentInput{LocationID: van.VehicleID, VariantID: f.variant.VariantID, QuantityDelta: -1, Reason: "Count"}, 404, "NOT_FOUND")
 	createUser(t, c, "warehouse", store.WarehouseStaff)
 	staff := loginAs(t, c, "warehouse")
-	wantError(t, staff, "POST", "/api/v1/stock/adjust", store.AdjustmentInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, QuantityDelta: 1, Reason: "Count"}, 403, "FORBIDDEN")
+	wantError(t, staff, "POST", "/api/v1/stock/adjust", store.AdjustmentInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, QuantityDelta: -1, Reason: "Count"}, 403, "FORBIDDEN")
 	movements := must[store.List[store.Movement]](t, c, "GET", "/api/v1/stockMovements?kind=transfer&locationId="+other.LocationID, nil, 200)
 	if movements.Total != 1 || movements.Items[0].ToLocationID != other.LocationID {
 		t.Fatal(movements)

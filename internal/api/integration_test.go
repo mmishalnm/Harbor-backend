@@ -162,15 +162,22 @@ func stockAt(t *testing.T, c testClient, locationID, variantID string) int64 {
 	return rows.Items[0].Quantity
 }
 
+// addStock brings stock in the only way the API allows: an in-house
+// production entry received at once (zero cost keeps profit tests neutral).
+func addStock(t *testing.T, c testClient, locationID, variantID string, quantity int64) {
+	t.Helper()
+	must[store.PurchaseOrder](t, c, "POST", "/api/v1/purchase-orders", store.PurchaseOrderInput{StockType: store.StockProduction, LocationID: locationID, ReceiveNow: true, Lines: []store.PurchaseLineInput{{VariantID: variantID, Quantity: quantity}}}, 201)
+}
+
 func TestMongoAcceptanceAndAtomicStop(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
 	v2 := must[store.Variant](t, c, "POST", "/api/v1/variants", store.VariantInput{ProductID: f.variant.ProductID, Name: "2.5kg", Price: 65}, 201)
 	secondary := must[store.Location](t, c, "POST", "/api/v1/locations", store.LocationInput{WarehouseID: f.location.WarehouseID, Name: "Storeroom Freezer", Type: "freezer"}, 201)
 	must[store.Location](t, c, "POST", "/api/v1/locations", store.LocationInput{WarehouseID: f.location.WarehouseID, Name: "Storeroom A", Type: "storeroom"}, 201)
-	for _, in := range []store.ReceiveInput{{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 100}, {LocationID: secondary.LocationID, VariantID: f.variant.VariantID, Quantity: 25}, {LocationID: f.location.LocationID, VariantID: v2.VariantID, Quantity: 4}} {
-		must[store.Movement](t, c, "POST", "/api/v1/stock/receive", in, 201)
-	}
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 100)
+	addStock(t, c, secondary.LocationID, f.variant.VariantID, 25)
+	addStock(t, c, f.location.LocationID, v2.VariantID, 4)
 	staff := createUser(t, c, "staff", store.WarehouseStaff)
 	must[store.User](t, c, "PUT", "/api/v1/users/"+staff.UserID+"/locations", map[string]any{"locationIds": []string{f.location.LocationID}}, 200)
 	sc := loginAs(t, c, "staff")
@@ -192,7 +199,7 @@ func TestMongoAcceptanceAndAtomicStop(t *testing.T) {
 	if stockAt(t, c, f.location.LocationID, f.variant.VariantID) != 100 || stockAt(t, c, van.VehicleID, f.variant.VariantID) != 0 {
 		t.Fatal("failed pickup leaked stock mutation")
 	}
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: v2.VariantID, Quantity: 1}, 201)
+	addStock(t, c, f.location.LocationID, v2.VariantID, 1)
 	must[store.PickupResult](t, sc, "POST", path+"/pickup", pickup, 200)
 	wantError(t, other, "GET", path, nil, 403, "FORBIDDEN")
 	otherTrips := must[store.List[store.Trip]](t, other, "GET", "/api/v1/trips", nil, 200)
@@ -276,7 +283,7 @@ func TestMongoAcceptanceAndAtomicStop(t *testing.T) {
 func TestMongoOldestFirstCancellationAndSettlementMethods(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 20}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 20)
 	first, t1 := f.deliver(t, f.customer.CustomerID, 1, 0)
 	must[store.Trip](t, c, "POST", "/api/v1/trips/"+t1.TripID+"/complete", nil, 200)
 	second, t2 := f.deliver(t, f.customer.CustomerID, 2, 150)
@@ -324,7 +331,7 @@ func TestMongoOldestFirstCancellationAndSettlementMethods(t *testing.T) {
 func TestMongoConcurrentPickupNeverNegative(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 1}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 1)
 	trips := []store.Trip{}
 	orders := []store.Order{}
 	clients := []testClient{}
@@ -373,7 +380,7 @@ func TestMongoConcurrentPickupNeverNegative(t *testing.T) {
 func TestMongoReusedVehicleDoesNotExposeAnotherTrip(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 3}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 3)
 	_, oldTrip := f.deliver(t, f.customer.CustomerID, 1, 0)
 	must[store.Trip](t, c, "POST", "/api/v1/trips/"+oldTrip.TripID+"/complete", nil, 200)
 	otherUser := createUser(t, c, "otherpartner", store.DeliveryPartner)

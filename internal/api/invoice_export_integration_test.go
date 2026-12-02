@@ -11,7 +11,7 @@ import (
 func TestMongoInvoicePDFForDeliveryAndPickup(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 10}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 10)
 	closed, _ := f.deliver(t, f.customer.CustomerID, 2, 100)
 	path := "/api/v1/invoices/" + closed.Invoice.InvoiceID + "/export"
 	doc := must[store.LedgerDocument](t, c, "GET", path, nil, 200)

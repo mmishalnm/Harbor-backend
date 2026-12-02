@@ -11,7 +11,7 @@ func TestMongoPlatformResetsBusinessDataKeepingOwner(t *testing.T) {
 	biz, signup := signupBusiness(t, c, "resetowner", "Reset Foods")
 	id := signup.Account.AccountID
 	f := setupFixture(t, biz, "reset")
-	must[store.Movement](t, biz, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 5}, 201)
+	addStock(t, biz, f.location.LocationID, f.variant.VariantID, 5)
 	f.deliver(t, f.customer.CustomerID, 2, 100)
 	sup := must[store.Supplier](t, biz, "POST", "/api/v1/suppliers", store.SupplierInput{Name: "Supplier"}, 201)
 	must[store.PurchaseOrder](t, biz, "POST", "/api/v1/purchase-orders", store.PurchaseOrderInput{StockType: store.StockDistribution, SupplierID: sup.SupplierID, Lines: []store.PurchaseLineInput{{VariantID: f.variant.VariantID, Quantity: 3, UnitCost: 50}}}, 201)
@@ -26,7 +26,7 @@ func TestMongoPlatformResetsBusinessDataKeepingOwner(t *testing.T) {
 	wantError(t, owner, "POST", "/api/v1/platform/businesses/ACC-999999/reset", store.BusinessResetInput{ConfirmBusinessName: "Reset Foods", Reason: "x"}, 404, "NOT_FOUND")
 
 	result := must[store.BusinessResetResult](t, owner, "POST", path, store.BusinessResetInput{ConfirmBusinessName: "reset foods", Reason: "Customer asked for a fresh start"}, 200)
-	if result.OwnerUserID != signup.User.UserID || result.UsersDeleted != 1 || result.Deleted["products"] != 1 || result.Deleted["invoices"] != 1 || result.Deleted["purchaseOrders"] != 1 || result.TotalDeleted == 0 {
+	if result.OwnerUserID != signup.User.UserID || result.UsersDeleted != 1 || result.Deleted["products"] != 1 || result.Deleted["invoices"] != 1 || result.Deleted["purchaseOrders"] != 2 || result.TotalDeleted == 0 {
 		t.Fatal(result)
 	}
 	// Owner keeps working with the same token; everything else is gone.

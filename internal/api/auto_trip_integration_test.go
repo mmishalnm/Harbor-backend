@@ -102,7 +102,7 @@ func TestMongoAutomaticDailyTripCreationAndConcurrentOrders(t *testing.T) {
 func TestMongoLateOrderUsesStartedTripAndRequiresPickup(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 10}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 10)
 	trip, original := f.trip(t, f.customer.CustomerID, 1)
 	must[store.PickupResult](t, c, "POST", "/api/v1/trips/"+trip.TripID+"/pickup", store.PickupInput{OrderID: original.OrderID, LocationID: f.location.LocationID, Items: original.Items}, 200)
 	must[store.Trip](t, c, "POST", "/api/v1/trips/"+trip.TripID+"/start", nil, 200)
@@ -127,7 +127,7 @@ func TestMongoLateOrderUsesStartedTripAndRequiresPickup(t *testing.T) {
 func TestMongoExpiredTripAndAdminDuration(t *testing.T) {
 	c := testBackend(t)
 	f := setupFixture(t, c)
-	must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: f.location.LocationID, VariantID: f.variant.VariantID, Quantity: 5}, 201)
+	addStock(t, c, f.location.LocationID, f.variant.VariantID, 5)
 	order := must[store.Order](t, c, "POST", "/api/v1/orders", store.OrderInput{CustomerID: f.customer.CustomerID, Source: "phone", Items: []store.Item{{VariantID: f.variant.VariantID, Quantity: 1}}}, 201)
 	van := must[store.Vehicle](t, c, "POST", "/api/v1/vehicles", store.VehicleInput{Name: "Daily van"}, 201)
 	yesterday := time.Now().In(time.FixedZone("IST", 19800)).AddDate(0, 0, -1).Format("2006-01-02")

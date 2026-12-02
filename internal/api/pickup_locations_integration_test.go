@@ -14,7 +14,7 @@ func TestMongoEmptyLocationAssignmentAllowsBusinessPickup(t *testing.T) {
 			warehouse := must[store.Warehouse](t, c, "POST", "/api/v1/warehouses", store.WarehouseInput{Name: "Second Warehouse"}, 201)
 			second := must[store.Location](t, c, "POST", "/api/v1/locations", store.LocationInput{WarehouseID: warehouse.WarehouseID, Name: "Second Freezer", Type: "freezer"}, 201)
 			for _, id := range []string{f.location.LocationID, second.LocationID} {
-				must[store.Movement](t, c, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: id, VariantID: f.variant.VariantID, Quantity: 10}, 201)
+				addStock(t, c, id, f.variant.VariantID, 10)
 			}
 			trip, order := f.trip(t, f.customer.CustomerID, 5)
 			user, username := f.driver, "driver"
@@ -74,7 +74,7 @@ func TestMongoEmptyLocationAssignmentAllowsBusinessPickup(t *testing.T) {
 			foreignFixture := setupFixture(t, foreign, "pickupforeign")
 			must[store.Location](t, foreign, "POST", "/api/v1/locations", store.LocationInput{WarehouseID: foreignFixture.location.WarehouseID, Name: "Foreign Two", Type: "rack"}, 201)
 			foreignOnly := must[store.Location](t, foreign, "POST", "/api/v1/locations", store.LocationInput{WarehouseID: foreignFixture.location.WarehouseID, Name: "Foreign Three", Type: "rack"}, 201)
-			must[store.Movement](t, foreign, "POST", "/api/v1/stock/receive", store.ReceiveInput{LocationID: foreignOnly.LocationID, VariantID: foreignFixture.variant.VariantID, Quantity: 7}, 201)
+			addStock(t, foreign, foreignOnly.LocationID, foreignFixture.variant.VariantID, 7)
 			wantError(t, actor, "POST", path, pickup(foreignOnly.LocationID), 404, "NOT_FOUND")
 			if stockAt(t, foreign, foreignOnly.LocationID, foreignFixture.variant.VariantID) != 7 || stockAt(t, c, trip.VehicleID, f.variant.VariantID) != 4 {
 				t.Fatal("foreign location pickup changed stock")
