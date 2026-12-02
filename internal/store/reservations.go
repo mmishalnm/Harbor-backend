@@ -134,7 +134,7 @@ func (s *Store) enrichOrderReservations(ctx context.Context, orders []Order) err
 	for i := range orders {
 		applyOrderReservation(&orders[i], p)
 	}
-	return nil
+	return s.enrichOrderAmounts(ctx, orders)
 }
 func (s *Store) reservedOrders(ctx context.Context, filter bson.M, page Page, order bson.D) (List[Order], error) {
 	var out List[Order]

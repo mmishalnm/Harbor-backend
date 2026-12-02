@@ -90,18 +90,20 @@ type Order struct {
 	Discount           *Discount           `json:"discount,omitempty" bson:"discount,omitempty"`
 	ReservedItems      []Item              `json:"reservedItems" bson:"-"`
 	AwaitingStockItems []Item              `json:"awaitingStockItems" bson:"-"`
-	CancelReason       string              `json:"cancelReason,omitempty" bson:"cancelReason,omitempty"`
-	CancelledBy        string              `json:"cancelledBy,omitempty" bson:"cancelledBy,omitempty"`
-	CancelledAt        *time.Time          `json:"cancelledAt,omitempty" bson:"cancelledAt,omitempty"`
-	Base               `bson:",inline"`
-	OrderID            string `json:"orderId" bson:"orderId"`
-	CustomerID         string `json:"customerId" bson:"customerId"`
-	Source             string `json:"source" bson:"source"`
-	Items              []Item `json:"items" bson:"items"`
-	Picked             []Item `json:"picked" bson:"picked"`
-	TripID             string `json:"tripId,omitempty" bson:"tripId"`
-	Status             string `json:"status" bson:"status"`
-	CreatedBy          string `json:"createdBy" bson:"createdBy"`
+	// Amount payable at current prices; open and assigned orders only.
+	Amount       *OrderAmount `json:"amount,omitempty" bson:"-"`
+	CancelReason string       `json:"cancelReason,omitempty" bson:"cancelReason,omitempty"`
+	CancelledBy  string       `json:"cancelledBy,omitempty" bson:"cancelledBy,omitempty"`
+	CancelledAt  *time.Time   `json:"cancelledAt,omitempty" bson:"cancelledAt,omitempty"`
+	Base         `bson:",inline"`
+	OrderID      string `json:"orderId" bson:"orderId"`
+	CustomerID   string `json:"customerId" bson:"customerId"`
+	Source       string `json:"source" bson:"source"`
+	Items        []Item `json:"items" bson:"items"`
+	Picked       []Item `json:"picked" bson:"picked"`
+	TripID       string `json:"tripId,omitempty" bson:"tripId"`
+	Status       string `json:"status" bson:"status"`
+	CreatedBy    string `json:"createdBy" bson:"createdBy"`
 }
 type Stop struct {
 	OrderID   string     `json:"orderId" bson:"orderId"`

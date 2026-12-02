@@ -390,6 +390,9 @@ func (s *Server) register() {
 	s.add("GET", "/api/v1/invoices/{id}", everyone, 200, func(a store.Actor, r *http.Request) (any, error) {
 		return s.Store.GetInvoice(r.Context(), a, r.PathValue("id"))
 	})
+	s.add("GET", "/api/v1/invoices/{id}/export", everyone, 200, func(a store.Actor, r *http.Request) (any, error) {
+		return s.Store.ExportInvoice(r.Context(), a, r.PathValue("id"))
+	})
 	s.add("POST", "/api/v1/invoices/{id}/cancel", admins, 200, body(func(a store.Actor, r *http.Request, in struct {
 		Reason string `json:"reason"`
 	}) (any, error) {

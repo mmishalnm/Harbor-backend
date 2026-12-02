@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Harbor by Code Wayne",
-    "version": "1.16.0",
+    "version": "1.18.0",
     "description": "Business account isolation is enforced from the signed JWT accountId on every protected operation. Do not send a tenant selector. Staff see all storage locations when their location assignment is empty, otherwise assigned locations; trips remain assignment-scoped; riders see their own trips. Warehouse, inventory and delivery backend. Quantities are whole units. Currency is INR; amounts round to two decimals. All stock and money changes are transactional. See README.md for the acceptance walkthrough, including the required 2.5kg stock receipt."
   },
   "servers": [
@@ -25275,6 +25275,152 @@
           }
         }
       }
+    },
+    "/api/v1/invoices/{id}/export": {
+      "get": {
+        "summary": "Export an invoice as a shareable PDF",
+        "operationId": "GET_api_v1_invoices_id_export",
+        "tags": [
+          "invoices"
+        ],
+        "x-roles": [
+          "admin",
+          "manager",
+          "warehouseStaff",
+          "deliveryPartner"
+        ],
+        "description": "Same access as GET /invoices/{id}: admins/managers any invoice; delivery partners invoices on their own trips and their own pickup-order collections; warehouse staff collection invoices at their assigned locations. The PDF is headed by the business name with business address and contacts, then invoice number, IST date, delivery or customer-pickup fulfilment, bill-to customer, order, lines with quantity, rate, discount and net amount, subtotal/discount/total, amount paid (payment allocations to this invoice) and balance due. Cancelled invoices are marked with the reason. Returns base64 PDF bytes, never a public link; nothing is changed or sent.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-account-isolation": true,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expected response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerDocument"
+                },
+                "example": {
+                  "fileName": "INV-26-27-00001.pdf",
+                  "mimeType": "application/pdf",
+                  "data": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAgUiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTYwID4+CnN0cmVhbQpCVCAvRjEgMTQgVGYgNDAgNzgwIFRkIChIYXJib3IgLSBTdW5yaXNlIFN0b3JlcyBsZWRnZXIpIFRqIDAgLTI0IFRkIChJbnZvaWNlIHRvdGFsIElOUiAyNDg1LjAwOyBwYWlkIElOUiAzNTAwLjAwKSBUaiAwIC0yNCBUZCAoQWR2YW5jZSBjcmVkaXQgSU5SIDEwMTUuMDApIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAowMDAwMDAwMjQxIDAwMDAwIG4gCjAwMDAwMDAzMTEgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDEgMCBSID4+CnN0YXJ0eHJlZgo1MjIKJSVFT0YK"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request input is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Request input is invalid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Bearer authentication is required"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have access to this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "You do not have access to this operation"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Resource not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source location has insufficient stock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INSUFFICIENT_STOCK",
+                    "message": "Source location has insufficient stock"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An internal error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "An internal error occurred"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -27916,6 +28062,10 @@
           },
           "collection": {
             "$ref": "#/components/schemas/CustomerCollection"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/OrderAmount",
+            "description": "Open and assigned orders only. Amount payable for the full order at current variant prices with the order discount applied the same way as the invoice. Computed on read, not stored; the invoice is the final charge (existing advance credit is applied there)."
           }
         },
         "required": [
@@ -28014,6 +28164,103 @@
           "paymentId": "PAY-000001",
           "collectedBy": "USR-000002",
           "collectedAt": "2026-11-19T09:00:00Z"
+        }
+      },
+      "OrderAmountLine": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "name": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "amount": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000
+          }
+        },
+        "required": [
+          "variantId",
+          "name",
+          "quantity",
+          "unitPrice",
+          "amount"
+        ],
+        "example": {
+          "variantId": "MVN-000001",
+          "name": "5kg",
+          "quantity": 20,
+          "unitPrice": 120,
+          "amount": 2400
+        }
+      },
+      "OrderAmount": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderAmountLine"
+            },
+            "maxItems": 200
+          },
+          "subtotal": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "discountAmount": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "total": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1000000000
+          }
+        },
+        "required": [
+          "lines",
+          "subtotal",
+          "discountAmount",
+          "total"
+        ],
+        "example": {
+          "lines": [
+            {
+              "variantId": "MVN-000001",
+              "name": "5kg",
+              "quantity": 20,
+              "unitPrice": 120,
+              "amount": 2400
+            }
+          ],
+          "subtotal": 2400,
+          "discountAmount": 0,
+          "total": 2400
         }
       },
       "CustomerCollectionInput": {

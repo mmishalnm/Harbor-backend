@@ -1,5 +1,17 @@
 # Harbor-backend
 
+## Shareable invoice PDF (backend 1.18.0 / app 1.15.0+18)
+
+`GET /api/v1/invoices/{id}/export` returns `{ fileName, mimeType: "application/pdf", data: <base64> }` for both delivery and customer-pickup invoices, with exactly the access of `GET /invoices/{id}` (office any invoice; riders their trip and own pickup collections; warehouse staff collections at their locations). The PDF is headed by the **business name** with business type, address, phone and email, then the invoice number, IST date and fulfilment (Delivery / Customer pickup), bill-to customer, order, item lines (qty, rate, discount, amount), subtotal/discount/total, amount paid against this invoice and balance due. Cancelled invoices are marked with the reason; long invoices continue on more pages.
+
+In Flutter every invoice screen (from a delivered stop, a pickup collection, Finance or the customer ledger) is headed by the business name and has **Share invoice (PDF)**, which opens the phone's share sheet (WhatsApp, email…). A completed pickup also has the share button directly under **View collection invoice**.
+
+## Order amount for pickup collection (backend 1.17.0 / app 1.14.0+17)
+
+Open and assigned orders now include a read-only `amount` (`lines` with unit price and amount, `subtotal`, `discountAmount`, `total`) at current variant prices, with the order's coupon or manual discount applied exactly as the invoice applies it. It is computed on every order read and never stored; the invoice issued at handover or delivery stays the final charge, and any advance credit is applied there.
+
+In Flutter, order lists show the total, order details show a priced breakdown (**Total to collect** for pickup orders), and **Confirm customer collection** shows the amount to collect and pre-fills **Amount received** with it. For a partial collection the amount recalculates as quantities change, using the same percentage / prorated fixed-discount rule as the server. Typing a different amount stops the automatic fill; the calculator button restores it.
+
 ## Platform reset of a business's data (backend 1.16.0 / app 1.13.0+16)
 
 The Harbor platform owner (superadmin) can wipe a tenant business and let it start fresh: **Harbor platform → Businesses → business → Danger zone → Reset business data**, or `POST /api/v1/platform/businesses/{id}/reset` with `{ "confirmBusinessName": "<exact business name>", "reason": "..." }`. Business admins cannot do this.
