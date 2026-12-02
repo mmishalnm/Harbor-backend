@@ -24,12 +24,16 @@ func Run(args []string, getenv func(string) string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	startup, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	db, err := database.Connect(startup, c)
+	// Connecting fails fast (8s server selection), but the one-time index
+	// setup can take longer on a remote cluster, so it gets its own budget.
+	setup, cancelSetup := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancelSetup()
+	db, err := database.Connect(setup, c)
 	if err != nil {
 		return err
 	}
+	startup, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
 	defer func() {
 		closing, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
