@@ -120,6 +120,9 @@ func (s *Store) Authenticate(ctx context.Context, token string) (Actor, error) {
 		}
 		return Actor{}, err
 	}
+	if account.ResetInProgress {
+		return Actor{}, errBusinessResetting
+	}
 	if !account.IsActive {
 		return Actor{}, subscriptionError(subscriptionAccess(account, s.now()))
 	}

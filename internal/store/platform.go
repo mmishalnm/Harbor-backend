@@ -54,6 +54,10 @@ type BusinessRegistration struct {
 	UpdatedAt    time.Time          `json:"updatedAt"`
 	StatusReason string             `json:"statusReason"`
 	Subscription SubscriptionAccess `json:"subscription"`
+	// DataResetAt is the last completed platform data reset, if any.
+	DataResetAt *time.Time `json:"dataResetAt,omitempty"`
+	// ResetInProgress means a reset started but did not finish; run it again.
+	ResetInProgress bool `json:"resetInProgress"`
 }
 type BusinessStatusInput struct {
 	IsActive *bool  `json:"isActive"`
@@ -253,7 +257,7 @@ func (s *Store) ArchivePlan(ctx context.Context, a Actor, id string) error {
 	})
 }
 func (s *Store) registration(ctx context.Context, account BusinessAccount) (BusinessRegistration, error) {
-	out := BusinessRegistration{AccountID: account.AccountID, BusinessProfileInput: account.BusinessProfileInput, IsActive: account.IsActive, CreatedAt: account.CreatedAt, UpdatedAt: account.UpdatedAt, StatusReason: account.StatusReason, Subscription: subscriptionAccess(account, s.now())}
+	out := BusinessRegistration{AccountID: account.AccountID, BusinessProfileInput: account.BusinessProfileInput, IsActive: account.IsActive, CreatedAt: account.CreatedAt, UpdatedAt: account.UpdatedAt, StatusReason: account.StatusReason, Subscription: subscriptionAccess(account, s.now()), DataResetAt: account.DataResetAt, ResetInProgress: account.ResetInProgress}
 	projection := bson.M{"userId": 1, "name": 1, "username": 1, "email": 1, "phone": 1}
 	err := s.rawIdentity("users").FindOne(ctx, bson.M{"accountId": account.AccountID, "userId": account.OwnerUserID, "role": Admin}, options.FindOne().SetProjection(projection)).Decode(&out.Owner)
 	if errors.Is(err, mongo.ErrNoDocuments) {

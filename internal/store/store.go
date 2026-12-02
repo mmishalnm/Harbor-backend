@@ -39,6 +39,9 @@ func (s *Store) tx(ctx context.Context, a Actor, roles []string, fn func(mongo.S
 			}
 			return err
 		}
+		if account.ResetInProgress {
+			return errBusinessResetting
+		}
 		if err := subscriptionError(subscriptionAccess(account, s.now())); err != nil {
 			return err
 		}

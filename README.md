@@ -1,5 +1,15 @@
 # Harbor-backend
 
+## Platform reset of a business's data (backend 1.16.0 / app 1.13.0+16)
+
+The Harbor platform owner (superadmin) can wipe a tenant business and let it start fresh: **Harbor platform → Businesses → business → Danger zone → Reset business data**, or `POST /api/v1/platform/businesses/{id}/reset` with `{ "confirmBusinessName": "<exact business name>", "reason": "..." }`. Business admins cannot do this.
+
+**Deleted permanently:** products, variants, warehouses, locations, vehicles, stock and stock movements, customers, orders, trips, invoices, payments, payment allocations, settlements, partner cash entries, coupons, suppliers and purchase orders, plus every manager, warehouse-staff and delivery-partner login.
+
+**Kept:** the business account and profile, order settings, subscription with its bills, payments and history, the owner admin login (its location and vehicle assignments are cleared, and existing owner sessions keep working), and ID counters, so new records never reuse an earlier ID or invoice number.
+
+The reset first flags the business (`resetInProgress`); from then on every tenant request returns `423 BUSINESS_RESETTING`. Then it deletes collection by collection, clears the flag and stamps `dataResetAt`. Start and finish are recorded as platform events with the reason. If a reset is interrupted, the business stays blocked and the app shows **Finish data reset**; running it again completes it. Very large businesses may take longer than the app's request timeout; the reset continues on the server. There is no undo, so take a MongoDB backup first if the data might be needed. `internal/store/platform_reset_test.go` fails if a new tenant collection is added without deciding whether a reset deletes or keeps it.
+
 ## Purchases, production stock and profit (backend 1.15.0 / app 1.12.0+15)
 
 Admins and managers record every stock entry as a **purchase order** with a `stockType`:

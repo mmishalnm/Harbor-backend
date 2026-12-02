@@ -1,9 +1,11 @@
 package api
 
 import (
+	"context"
 	"harbor/internal/store"
 	"net/http"
 	"strings"
+	"time"
 )
 
 func subscriptionExempt(path string) bool {
@@ -21,6 +23,12 @@ func (s *Server) registerSubscriptions() {
 	})
 	s.add("PUT", "/api/v1/platform/businesses/{id}/status", platform, 200, body(func(a store.Actor, r *http.Request, in store.BusinessStatusInput) (any, error) {
 		return s.Store.SetBusinessStatus(r.Context(), a, r.PathValue("id"), in)
+	}))
+	s.add("POST", "/api/v1/platform/businesses/{id}/reset", platform, 200, body(func(a store.Actor, r *http.Request, in store.BusinessResetInput) (any, error) {
+		// Deleting a large business can take longer than the default request budget.
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Minute)
+		defer cancel()
+		return s.Store.ResetBusinessData(ctx, a, r.PathValue("id"), in)
 	}))
 	s.add("GET", "/api/v1/platform/plans", platform, 200, func(a store.Actor, r *http.Request) (any, error) {
 		p, err := pagination(r)

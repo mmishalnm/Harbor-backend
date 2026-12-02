@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/mail"
 	"strings"
+	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
@@ -31,9 +32,12 @@ type BusinessProfileInput struct {
 	Address       BusinessAddress `json:"address" bson:"address"`
 }
 type BusinessAccount struct {
-	Subscription         *Subscription `json:"subscription,omitempty" bson:"subscription,omitempty"`
-	TrialUsed            bool          `json:"trialUsed" bson:"trialUsed"`
-	StatusReason         string        `json:"-" bson:"statusReason,omitempty"`
+	Subscription *Subscription `json:"subscription,omitempty" bson:"subscription,omitempty"`
+	TrialUsed    bool          `json:"trialUsed" bson:"trialUsed"`
+	StatusReason string        `json:"-" bson:"statusReason,omitempty"`
+	// ResetInProgress blocks every tenant request while a platform data reset runs.
+	ResetInProgress      bool          `json:"-" bson:"resetInProgress,omitempty"`
+	DataResetAt          *time.Time    `json:"-" bson:"dataResetAt,omitempty"`
 	OrderSettings        OrderSettings `json:"orderSettings" bson:"orderSettings"`
 	Base                 `bson:",inline"`
 	AccountID            string `json:"accountId" bson:"accountId"`

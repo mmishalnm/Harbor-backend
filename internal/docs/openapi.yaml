@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Harbor by Code Wayne",
-    "version": "1.15.0",
+    "version": "1.16.0",
     "description": "Business account isolation is enforced from the signed JWT accountId on every protected operation. Do not send a tenant selector. Staff see all storage locations when their location assignment is empty, otherwise assigned locations; trips remain assignment-scoped; riders see their own trips. Warehouse, inventory and delivery backend. Quantities are whole units. Currency is INR; amounts round to two decimals. All stock and money changes are transactional. See README.md for the acceptance walkthrough, including the required 2.5kg stock receipt."
   },
   "servers": [
@@ -2173,7 +2173,8 @@
                         "periodEnd": "2026-12-04T09:00:00Z",
                         "nextRenewalAt": "2026-12-04T09:00:00Z",
                         "autoRenew": true
-                      }
+                      },
+                      "resetInProgress": false
                     }
                   ],
                   "page": 1,
@@ -2367,7 +2368,8 @@
                     "periodEnd": "2026-12-04T09:00:00Z",
                     "nextRenewalAt": "2026-12-04T09:00:00Z",
                     "autoRenew": true
-                  }
+                  },
+                  "resetInProgress": false
                 }
               }
             }
@@ -25089,6 +25091,190 @@
           }
         }
       }
+    },
+    "/api/v1/platform/businesses/{id}/reset": {
+      "post": {
+        "summary": "Reset all data of a tenant business",
+        "operationId": "POST_api_v1_platform_businesses_id_reset",
+        "tags": [
+          "platform"
+        ],
+        "x-roles": [
+          "superAdmin"
+        ],
+        "description": "Harbor platform owner only. Irreversible. Permanently deletes the business's products, variants, warehouses, locations, vehicles, stock and stock history, customers, orders, trips, invoices, payments, allocations, settlements, partner cash entries, coupons, suppliers and purchase orders, and every staff/rider/manager login except the owner admin. Kept: the business account and profile, order settings, subscription, bills, payments and subscription history, the owner login (locations and vehicle cleared), and ID counters (new records never reuse earlier IDs or invoice numbers). Requires a reason and the business name typed as confirmation. While running, tenant requests return 423 BUSINESS_RESETTING. If interrupted, call again to resume. Start and completion are recorded as platform events. Returns deletion counts only.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-account-isolation": false,
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expected response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessResetResult"
+                },
+                "example": {
+                  "accountId": "ACC-000002",
+                  "businessName": "Arun Frozen Foods",
+                  "ownerUserId": "USR-000004",
+                  "deleted": {
+                    "products": 3,
+                    "variants": 6,
+                    "stocks": 9,
+                    "orders": 40,
+                    "invoices": 38
+                  },
+                  "usersDeleted": 4,
+                  "totalDeleted": 100,
+                  "resetAt": "2026-11-19T09:00:00Z",
+                  "resumedPartial": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request input is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Request input is invalid"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer authentication is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Bearer authentication is required"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have access to this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "You do not have access to this operation"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "Resource not found"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source location has insufficient stock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INSUFFICIENT_STOCK",
+                    "message": "Source location has insufficient stock"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An internal error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "An internal error occurred"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type must be application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Content-Type must be application/json"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessResetInput"
+              },
+              "example": {
+                "confirmBusinessName": "Arun Frozen Foods",
+                "reason": "Owner asked for a fresh start"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -26741,6 +26927,15 @@
           },
           "subscription": {
             "$ref": "#/components/schemas/SubscriptionAccess"
+          },
+          "dataResetAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last completed platform data reset"
+          },
+          "resetInProgress": {
+            "type": "boolean",
+            "description": "A reset started but did not finish; run it again to resume."
           }
         },
         "required": [
@@ -26755,7 +26950,8 @@
           "createdAt",
           "updatedAt",
           "statusReason",
-          "subscription"
+          "subscription",
+          "resetInProgress"
         ],
         "example": {
           "accountId": "ACC-000001",
@@ -26806,7 +27002,8 @@
             "periodEnd": "2026-12-04T09:00:00Z",
             "nextRenewalAt": "2026-12-04T09:00:00Z",
             "autoRenew": true
-          }
+          },
+          "resetInProgress": false
         }
       },
       "BusinessStatusInput": {
@@ -26959,7 +27156,8 @@
                 "periodEnd": "2026-12-04T09:00:00Z",
                 "nextRenewalAt": "2026-12-04T09:00:00Z",
                 "autoRenew": true
-              }
+              },
+              "resetInProgress": false
             }
           ],
           "page": 1,
@@ -33190,6 +33388,97 @@
           },
           "note": "Gross profit = net invoice sales minus the average purchase cost of the units sold. Cancelled invoices are excluded. Expenses outside purchases are not included.",
           "generatedAt": "2026-11-20T09:00:00Z"
+        }
+      },
+      "BusinessResetInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "confirmBusinessName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Must equal the business name (case-insensitive)."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "confirmBusinessName",
+          "reason"
+        ],
+        "example": {
+          "confirmBusinessName": "Arun Frozen Foods",
+          "reason": "Owner asked for a fresh start"
+        }
+      },
+      "BusinessResetResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "businessName": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "ownerUserId": {
+            "type": "string",
+            "description": "Optional. Omit for an independent collection, including delivery partner collections on a later visit. If supplied, requires an authorized started trip and a customer on that trip."
+          },
+          "deleted": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "usersDeleted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalDeleted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "resetAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resumedPartial": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accountId",
+          "businessName",
+          "ownerUserId",
+          "deleted",
+          "usersDeleted",
+          "totalDeleted",
+          "resetAt",
+          "resumedPartial"
+        ],
+        "example": {
+          "accountId": "ACC-000002",
+          "businessName": "Arun Frozen Foods",
+          "ownerUserId": "USR-000004",
+          "deleted": {
+            "products": 3,
+            "variants": 6,
+            "stocks": 9,
+            "orders": 40,
+            "invoices": 38
+          },
+          "usersDeleted": 4,
+          "totalDeleted": 100,
+          "resetAt": "2026-11-19T09:00:00Z",
+          "resumedPartial": false
         }
       }
     }
